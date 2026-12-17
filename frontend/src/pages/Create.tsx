@@ -36,6 +36,7 @@ export default function Create() {
   const [when, setWhen] = useState('')
   const [place, setPlace] = useState('')
   const [host, setHost] = useState('')
+  const [eating, setEating] = useState(true)
   const [treating, setTreating] = useState(false)
   const [note, setNote] = useState('')
   const [names, setNames] = useState<string[]>([])
@@ -57,7 +58,8 @@ export default function Create() {
     addNames(text)
   }
   const hostName = host.trim()
-  const hostListed = names.some((n) => n.toLowerCase() === hostName.toLowerCase())
+  const invited = (more: string[] = []) => mergeNames(eating && hostName ? [hostName] : [], [...names, ...more])
+  const total = invited().length
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -69,7 +71,7 @@ export default function Create() {
       const created = await api.create({
         title: title.trim(), host_name: hostName, host_is_treating: treating, when, place: place.trim(), note: note.trim(),
         // A name still in the box counts, even if "Add" was not pressed.
-        names: mergeNames(names, parseNames(typed)),
+        names: invited(parseNames(typed)),
         budget_rupees: Number(money.budget), tax_percent: Number(money.tax), fee_rupees: Number(money.fee),
         menu: menu.filter((d) => !isBlank(d)).map(toDish),
       })
@@ -116,6 +118,10 @@ export default function Create() {
               <input type="checkbox" checked={treating} onChange={(e) => setTreating(e.target.checked)} />
               {hostName || 'The host'} is treating everyone
             </label>
+            <label className="check">
+              <input type="checkbox" checked={eating} onChange={(e) => setEating(e.target.checked)} />
+              {hostName || 'The host'} is eating too, so add them to the list
+            </label>
             <label>
               <span>Message for guests <span className="soft">(optional)</span></span>
               <textarea rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
@@ -141,11 +147,8 @@ export default function Create() {
             <p className="hint" id="names-hint">
               Press Enter after each name, or paste a whole list. Guests can add themselves later too.
             </p>
-            {hostName && !hostListed && (
-              <button type="button" className="button quiet" onClick={() => addNames(hostName)}>Add {hostName}, the host</button>
-            )}
             <p role="status" className="said">
-              {names.length > 0 && `${names.length} invited${names.length === 40 ? '. That is the most one event can hold.' : ''}`}
+              {total > 0 && `${total} invited${eating && hostName ? `, counting ${hostName}` : ''}${total === 40 ? '. That is the most one event can hold.' : ''}`}
             </p>
             {names.length > 0 && (
               <ul className="chips">

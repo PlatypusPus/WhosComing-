@@ -1,8 +1,8 @@
-import { useRef, useState, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, messageOf, statusOf } from '../api'
-import { conditionSentence, namesOf, whenText } from '../lib/format'
+import { conditionSentence, namesOf, titleOf, whenText } from '../lib/format'
 import { leave } from '../lib/handoff'
-import { canEat } from '../lib/parse'
+import { canEat, nameKey } from '../lib/parse'
 import { eventPath, go } from '../lib/route'
 import { remember, useSaved, type Saved } from '../lib/storage'
 import { useEvent } from '../lib/useEvent'
@@ -32,16 +32,16 @@ function PickName({ event, saved, refresh, done }: {
     if (busy) return
     setError('')
     const name = typed.trim()
-    const same = adding ? event.people.find((p) => p.name.toLowerCase() === name.toLowerCase()) : choice
+    const same = adding ? event.people.find((p) => nameKey(p.name) === nameKey(name)) : choice
     if (!same && !adding) return setError('Pick your name, or add it.')
     if (same && mine[same.id]) {
-      remember(event.id, { me: same.id, title: event.title })
+      remember(event.id, { me: same.id, title: titleOf(event) })
       return done()
     }
     setBusy(true)
     try {
       const joined = await api.join(event.id, same && !same.claimed ? { person_id: same.id } : { name })
-      remember(event.id, { me: joined.person_id, people: { [joined.person_id]: joined.edit_token }, title: event.title })
+      remember(event.id, { me: joined.person_id, people: { [joined.person_id]: joined.edit_token }, title: titleOf(event) })
       refresh()
       return done()
     } catch (err) {
@@ -130,6 +130,9 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (reading) panel.current?.focus()
+  }, [reading])
 
   const dishes = event.menu.filter((d) => canEat(diet, d.diet))
   const onMenu = (ids: string[]) => ids.filter((id) => dishes.some((d) => d.id === id))
@@ -147,7 +150,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
   const readNote = async () => {
     const text = note.trim()
     try {
-      const found = await api.readNote(event.id, person.id, token, text)
+      const found = await api.readNote(event.id, person.id, token, text, diet)
       const avoid = onMenu(found.avoided)
       const like = onMenu(found.liked).filter((id) => !avoid.includes(id))
       setLiked((have) => [...new Set([...have.filter((id) => !avoid.includes(id)), ...like])])
@@ -155,13 +158,11 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
       if (found.hunger) setHunger(found.hunger)
       setReading({ message: found.message, hunger: found.hunger !== null })
       setRead(text)
-      window.setTimeout(() => panel.current?.focus())
     } catch (err) {
       const status = statusOf(err)
       if (status === 403 || status === 409) return failed(err)
       setReading({ message: 'We could not read this note. Set your choices by hand, then save.', hunger: false })
       setRead(text)
-      window.setTimeout(() => panel.current?.focus())
     }
   }
 
@@ -170,7 +171,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
     const kept = 'Nothing you entered here is lost.'
     if (statusOf(err) === 403) setError('This browser can no longer change this answer. Pick your name again or ask the organiser.')
     else if (statusOf(err) === 409) setError(`${messageOf(err)} ${kept}`)
-    else setError(`${messageOf(err)} ${statusOf(err) === 0 ? kept : ''}`)
+    else setError(`${messageOf(err)} ${statusOf(err) === 422 ? '' : kept}`)
   }
 
   const submit = async (e: FormEvent) => {
@@ -379,8 +380,8 @@ export default function Answer({ id }: { id: string }) {
     <>
       <TopBar />
       <div className="band">
-        {event.is_sample && <p className="sample-tag">Sample event. Everyone here is invented.</p>}
-        <PageTitle page={`Answer: ${event.title}`}>{event.title}</PageTitle>
+        {event.is_sample && <p className="sample-tag">Sample event. People and prices are invented.</p>}
+        <PageTitle page={`Answer: ${event.title}`}>{titleOf(event)}</PageTitle>
         <p className="facts">
           {[whenText(event.when), event.place].filter(Boolean).join(', ')}
           <br />

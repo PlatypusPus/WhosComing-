@@ -1,6 +1,6 @@
 // The only file that talks to the network.
 import type {
-  AnswerIn, Created, DemoCreated, EventIn, EventPatch, EventView, Joined, NoteReading, OrderPlan,
+  AnswerIn, Created, DemoCreated, Diet, EventIn, EventPatch, EventView, Joined, NoteReading, OrderPlan,
 } from './types'
 
 const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
@@ -54,8 +54,8 @@ export const api = {
     call<Joined>('POST', `${at(id)}/people`, who),
   answer: (id: string, pid: string, token: string, answer: AnswerIn) =>
     call<EventView>('PUT', person(id, pid), answer, { 'X-Edit-Token': token }),
-  readNote: (id: string, pid: string, token: string, note: string) =>
-    call<NoteReading>('POST', `${person(id, pid)}/note`, { note }, { 'X-Edit-Token': token }),
+  readNote: (id: string, pid: string, token: string, note: string, diet: Diet) =>
+    call<NoteReading>('POST', `${person(id, pid)}/note`, { note, diet }, { 'X-Edit-Token': token }),
   order: (id: string, token: string) =>
     call<OrderPlan>('POST', `${at(id)}/order`, undefined, { 'X-Organiser-Token': token }),
 }

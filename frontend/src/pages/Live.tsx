@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { api, messageOf } from '../api'
-import { list, whenText } from '../lib/format'
+import { list, titleOf, whenText } from '../lib/format'
 import { fromDish, isBlank, toDish } from '../lib/parse'
 import { eventPath } from '../lib/route'
 import { useSaved, type Saved } from '../lib/storage'
@@ -195,17 +195,17 @@ export default function Live({ id }: { id: string }) {
   return (
     <main ref={root} className="live">
       <div className="stage">
-        <TopBar><ShareButton id={id} title={view.title} className="button dark small" /></TopBar>
+        <TopBar><ShareButton id={id} title={titleOf(view)} className="button dark small" /></TopBar>
         <div className="stage-inner">
           <div className="stage-info">
-            {view.is_sample && <p className="sample-tag">Sample event. Everyone here is invented.</p>}
-            <PageTitle>{view.title}</PageTitle>
+            {view.is_sample && <p className="sample-tag">Sample event. People and prices are invented.</p>}
+            <PageTitle>{titleOf(view)}</PageTitle>
             <p className="facts">
               {[whenText(view.when), view.place].filter(Boolean).join(', ')}
               <br />
               {view.host_is_treating ? `${view.host_name} is treating` : `Hosted by ${view.host_name}`}
             </p>
-            {view.note && <p className="host-note"><b>Note from {view.host_name}:</b> {view.note}</p>}
+            {view.note && !view.is_sample && <p className="host-note"><b>Note from {view.host_name}:</b> {view.note}</p>}
             <p className="count">
               <span className="count-number" key={view.headcount}>{view.headcount}</span>
               <span className="count-words">

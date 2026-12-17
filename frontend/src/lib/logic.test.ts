@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { EventView, PersonView } from '../types'
-import { arrivalOrder, receive, step, still } from './arrivals'
+import { arrivalWaves, receive, step, still } from './arrivals'
 import { conditionSentence, feeds, portions, quantity, rupees, whenText } from './format'
 import { canEat, mergeNames, parseMenu, parseNames } from './parse'
 
@@ -45,7 +45,7 @@ describe('pasted text', () => {
   it('skips empty lines', () => expect(bare('\n  \nNaan 40 veg\n')).toHaveLength(1))
   it('splits and merges names', () => {
     expect(parseNames('1. Asha\n- Dev, Ravi;\n')).toEqual(['Asha', 'Dev', 'Ravi'])
-    expect(mergeNames(['Asha'], ['asha', 'Dev', 'dev'])).toEqual(['Asha', 'Dev'])
+    expect(mergeNames(['Asha K'], ['asha  k', 'Dev', 'dev'])).toEqual(['Asha K', 'Dev'])
     expect(mergeNames([], Array.from({ length: 50 }, (_, i) => `P${i}`))).toHaveLength(40)
   })
   it('knows who can eat what', () => {
@@ -71,12 +71,31 @@ describe('who walks in next', () => {
   const before = after.map((p) => (p.id === 'host' ? p : { ...p, status: 'waiting' as const }))
 
   it('follows the chain, whatever the list order', () => {
-    expect(arrivalOrder(before, after)).toEqual(['a', 'b', 'c', 'd'])
-    expect(arrivalOrder(after, after)).toEqual([])
+    expect(arrivalWaves(before, after)).toEqual([['a'], ['b'], ['c'], ['d']])
+    expect(arrivalWaves(after, after)).toEqual([])
   })
-  it('does not get stuck on two people waiting for each other', () => {
+  it('brings in two people waiting for each other together', () => {
     const pair = [person('x', { needs_people: ['y'] }), person('y', { needs_people: ['x'] })]
-    expect(arrivalOrder([], pair)).toEqual(['x', 'y'])
+    expect(arrivalWaves([], pair)).toEqual([['x', 'y']])
+  })
+  it('copes with people who only need numbers', () => {
+    const crowd = [person('x', { needs_total: 3 }), person('y', { needs_total: 3 }), person('z', { needs_total: 4 })]
+    const host = person('host', { answer: 'yes' })
+    expect(arrivalWaves([host], [host, ...crowd])).toEqual([['x', 'y'], ['z']])
+  })
+  it('plays the sample event in the order it unlocks', () => {
+    const yes = ['Meera', 'Arjun', 'Fatima'].map((id) => person(id, { answer: 'yes' }))
+    const sample = [
+      ...yes,
+      person('Priya', { needs_people: ['Rohan'] }),
+      person('Dev', { needs_people: ['Priya'] }),
+      person('Sana', { needs_people: ['Imran'] }),
+      person('Imran', { needs_people: ['Sana', 'Dev'] }),
+      person('Jignesh', { needs_total: 9 }),
+      person('Nisha', { needs_total: 10 }),
+      person('Rohan', { answer: 'yes' }),
+    ]
+    expect(arrivalWaves(yes, sample)).toEqual([['Rohan'], ['Priya'], ['Dev'], ['Sana', 'Imran'], ['Jignesh'], ['Nisha']])
   })
   it('counts up one person at a time', () => {
     let scene = receive(still(event(before)), event(after), true)

@@ -1,5 +1,5 @@
 // Numbers and dates written the way people say them.
-import type { PersonView } from '../types'
+import type { EventView, PersonView } from '../types'
 
 const FRACTION = ['', '¼', '½', '¾']
 
@@ -66,3 +66,7 @@ export function likedText(share: number | null): string {
 
 export const namesOf = (ids: string[], people: PersonView[]) =>
   ids.flatMap((id) => people.find((p) => p.id === id)?.name ?? [])
+
+/** The sample label sits beside the title, so the title does not repeat it. */
+export const titleOf = (event: EventView) =>
+  event.is_sample ? event.title.replace(/^sample event:\s*(.)/i, (_, first: string) => first.toUpperCase()) : event.title

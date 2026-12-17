@@ -25,13 +25,16 @@ export function parseNames(text: string): string[] {
     .filter(Boolean)
 }
 
-/** Adds names, skipping ones already there in any letter case. Stops at 40. */
+/** The API treats names as the same when only capitals or spaces differ. */
+export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
+
+/** Adds names, skipping ones already there. Stops at 40. */
 export function mergeNames(have: string[], add: string[]): string[] {
   const out = [...have]
-  const seen = new Set(have.map((n) => n.toLowerCase()))
+  const seen = new Set(have.map(nameKey))
   for (const name of add) {
-    if (out.length >= 40 || seen.has(name.toLowerCase())) continue
-    seen.add(name.toLowerCase())
+    if (out.length >= 40 || seen.has(nameKey(name))) continue
+    seen.add(nameKey(name))
     out.push(name)
   }
   return out

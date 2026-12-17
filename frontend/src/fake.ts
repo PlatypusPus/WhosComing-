@@ -3,7 +3,7 @@
 // For testing screens: place "timeout" makes planning run out of time, and
 // localStorage "fake-offline" = "1" makes every call fail as if the network dropped.
 import { ApiError } from './api'
-import { canEat } from './lib/parse'
+import { canEat, nameKey } from './lib/parse'
 import type {
   AnswerIn, Dish, EventIn, EventPatch, EventView, NoteReading, OrderPlan, PersonView, Status,
 } from './types'
@@ -181,7 +181,7 @@ export async function fakeCall(
   if (root === 'demo') {
     const made = create(db, {
       ...base, id: code(), title: 'Saturday team lunch', host_name: 'Meera', host_is_treating: true,
-      when: '2026-12-19T13:00', place: 'The Corner Kitchen', note: 'Come hungry. We order at noon.',
+      when: '2026-12-19T13:00', place: 'The Corner Kitchen', note: 'This is a sample event.',
       budget_rupees: 3000, tax_percent: 5, fee_rupees: 40, menu, is_sample: true, people: samplePeople(),
     })
     return { ...made, unlock_person_id: 'neha' }
@@ -225,6 +225,7 @@ export async function fakeCall(
   }
   if (kind === 'order') {
     organiserOnly()
+    if (event.plan_confirmed) throw new ApiError(409, 'This plan is confirmed. Unlock the event to change it.')
     row.draft = plan(event)
     store(db)
     return row.draft
@@ -234,8 +235,8 @@ export async function fakeCall(
     const who = body as { person_id?: string; name?: string }
     let found = event.people.find((p) => p.id === who.person_id)
     if (who.name) {
-      const typed = who.name.toLowerCase()
-      if (event.people.some((p) => p.name.toLowerCase() === typed))
+      const typed = nameKey(who.name)
+      if (event.people.some((p) => nameKey(p.name) === typed))
         throw new ApiError(409, 'That name is already on the list.')
       if (event.people.length >= 40) throw new ApiError(409, 'This event is full.')
       found = blank(code(), who.name)
@@ -251,7 +252,7 @@ export async function fakeCall(
   const found = event.people.find((p) => p.id === pid)
   if (!found) throw new ApiError(404, 'That person is not on the list.')
   if (tokens['X-Edit-Token'] !== row.tokens[pid]) throw new ApiError(403, 'This browser cannot change this answer.')
-  if (note) return readNote((body as { note: string }).note, event, found.diet)
+  if (note) return readNote((body as { note: string }).note, event, (body as { diet: PersonView['diet'] }).diet)
   openOnly()
   const { food_note: _note, ...answer } = body as AnswerIn
   Object.assign(found, answer)

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react'
 import { api, messageOf, statusOf } from '../api'
-import { likedText, list, namesOf, portions, quantity, rupees } from '../lib/format'
+import { likedText, list, namesOf, portions, quantity, rupees, titleOf } from '../lib/format'
 import { eventPath } from '../lib/route'
 import { useSaved } from '../lib/storage'
 import { useEvent } from '../lib/useEvent'
@@ -150,16 +150,27 @@ export default function Plan({ id }: { id: string }) {
     }
   }
 
+  const unlock = async () => {
+    setError('')
+    try {
+      apply(await api.patch(id, organiser!, { locked: false }))
+      setDraft(null)
+      window.scrollTo(0, 0)
+    } catch (e) {
+      setError(messageOf(e))
+    }
+  }
+
   return (
     <>
       <TopBar />
       <div className="band">
-        {event.is_sample && <p className="sample-tag">Sample event. Everyone here is invented.</p>}
+        {event.is_sample && <p className="sample-tag">Sample event. People and prices are invented.</p>}
         <PageTitle page={`Order: ${event.title}`}>
           {confirmed ? 'The order is set' : shown?.status === 'ok' ? 'Here is the order' : 'Plan the order'}
         </PageTitle>
         <p className="facts">
-          {event.title}, {event.headcount} {event.headcount === 1 ? 'person' : 'people'} in.{' '}
+          {titleOf(event)}, {event.headcount} {event.headcount === 1 ? 'person' : 'people'} in.{' '}
           <Link to={eventPath(id)} className="text-link">Back to the event</Link>
         </p>
         {shown?.status === 'ok' && <p className="plan-reason">{shown.reason}</p>}
@@ -204,6 +215,11 @@ export default function Plan({ id }: { id: string }) {
 
         {shown && (
           <div className="plan-actions">
+            {confirmed && organiser && (
+              <div className="button-row">
+                <ActionButton className="button quiet" run={unlock} busyText="Unlocking">Unlock to change the plan</ActionButton>
+              </div>
+            )}
             {!confirmed && (
               <div className="button-row">
                 {shown.status === 'ok' && !stale && (
