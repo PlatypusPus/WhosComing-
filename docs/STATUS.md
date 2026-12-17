@@ -23,7 +23,7 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 | Phase | State |
 | --- | --- |
 | 0 Foundation | Done. Backend health check answers, website shows sample data |
-| 1 Parallel build | In progress. Merged: A resolver, C API, E AWS templates and scripts. Still building: B order planner, D website |
+| 1 Parallel build | In progress. Merged: A resolver, B order planner, C API, E AWS templates and scripts. 301 backend tests pass. Still building: D website |
 | 2 Join up | Not started |
 | 3 Independent review | Not started. Stop before deploying |
 | 4 Deploy | Needs Shovn's approval |
