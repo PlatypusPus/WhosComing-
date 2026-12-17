@@ -385,7 +385,7 @@ def read_note(event_id: str, person_id: str, body: NoteIn, token: EditToken = ""
     snapshot = load(event_id)
     person = find_person(snapshot, person_id)
     check_token(token, person.edit_token_hash)
-    return notes.read_note(body.note, snapshot.event.menu, person.diet)
+    return notes.read_note(body.note, snapshot.event.menu, body.diet or person.diet)
 
 
 @app.post("/events/{event_id}/order")

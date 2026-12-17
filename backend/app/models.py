@@ -192,6 +192,7 @@ class AnswerIn(Strict):
 
 class NoteIn(Strict):
     note: Note
+    diet: Diet | None = None  # the diet on the form, which may not be saved yet
 
 
 # Responses
