@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { next, planAndPlace } from './create'
 
 /** A separate browser session, as if on another person's phone. Fails the test on page errors. */
 async function visitor(browser: Browser) {
@@ -34,16 +35,19 @@ const guest = (page: Page, name: string) => page.locator('[data-pid]').filter({ 
 test('two guests answer, a condition is met, and the order is planned', async ({ browser }) => {
   const [organiser, asha, rahul] = await Promise.all([visitor(browser), visitor(browser), visitor(browser)])
 
-  await organiser.page.goto('/new')
-  await organiser.page.getByLabel('What is it?').fill('Saturday lunch')
-  await organiser.page.getByLabel('Date and time').fill('2026-12-19T13:00')
-  await organiser.page.getByLabel('Place').fill('Corner Kitchen')
+  await planAndPlace(organiser.page, 'Saturday lunch', 'Corner Kitchen')
   await organiser.page.getByLabel('Who is hosting?').fill('Meera')
   await organiser.page.getByLabel('Add names').fill('Asha, Rahul')
   await expect(organiser.page.getByText('3 invited, counting Meera')).toBeVisible()
-  await organiser.page.getByLabel('Food budget').fill('1500')
+  await look(organiser.page, 'create-guests')
+  await next(organiser.page)
+  // Sliding the amount for each person changes the total for all three.
+  await organiser.page.getByRole('button', { name: '₹500' }).click()
+  await expect(organiser.page.getByLabel('Total budget')).toHaveValue('1500')
+  await look(organiser.page, 'create-budget')
+  await next(organiser.page)
   await organiser.page.getByRole('button', { name: 'Use a sample menu' }).click()
-  await look(organiser.page, 'create')
+  await look(organiser.page, 'create-menu')
   await organiser.page.getByRole('button', { name: 'Create the event' }).click()
   const link = (await organiser.page.locator('.invite-link').textContent())!
   await look(organiser.page, 'created')
@@ -80,6 +84,10 @@ test('two guests answer, a condition is met, and the order is planned', async ({
     await expect(guest(page, 'Asha')).toHaveAttribute('data-section', 'in')
   }
   await look(organiser.page, 'live-organiser')
+  await organiser.page.getByRole('button', { name: 'Edit menu and budget' }).click()
+  await expect(organiser.page.getByLabel('Total budget')).toHaveValue('1500')
+  await look(organiser.page, 'live-edit')
+  await organiser.page.getByRole('button', { name: 'Cancel' }).click()
 
   await organiser.page.locator('.organiser').getByRole('link', { name: 'Plan the order' }).click()
   await organiser.page.getByRole('button', { name: 'Plan the order' }).click()

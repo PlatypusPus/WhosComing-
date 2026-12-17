@@ -80,6 +80,31 @@ export function ActionButton({
   )
 }
 
+/** A value with a button on each side. A side with no action is switched off. */
+export function Stepper({ label, fewer, more, onFewer, onMore, children }: {
+  label: string
+  fewer: string
+  more: string
+  onFewer?: () => void
+  onMore?: () => void
+  children: ReactNode
+}) {
+  return (
+    <div className="stepper">
+      <span>{label}</span>
+      <div role="group" aria-label={label}>
+        <button type="button" aria-label={fewer} disabled={!onFewer} onClick={onFewer}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
+        </button>
+        <output>{children}</output>
+        <button type="button" aria-label={more} disabled={!onMore} onClick={onMore}>
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function ErrorNote({ children }: { children: ReactNode }) {
   return <div role="alert">{children && <p className="error-note">{children}</p>}</div>
 }

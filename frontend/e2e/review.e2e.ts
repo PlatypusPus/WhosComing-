@@ -1,5 +1,6 @@
 // Defects found by the independent review. Each one failed before its fix.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+import { next, planAndPlace } from './create'
 
 const API = process.env.VITE_API_URL ?? 'http://localhost:8000'
 const MENU = [
@@ -122,14 +123,12 @@ test('keyboard focus is kept when part of a page is replaced', async ({ page, re
 })
 
 test('every name shown on the create page is really invited', async ({ page, request }) => {
-  await page.goto('/new')
-  await page.getByLabel('What is it?').fill('Lunch')
-  await page.getByLabel('Date and time').fill('2026-12-19T13:00')
-  await page.getByLabel('Place').fill('Here')
-  await page.getByLabel('Food budget').fill('1000')
+  await planAndPlace(page, 'Lunch', 'Here')
   await page.getByLabel('Add names').fill(Array.from({ length: 40 }, (_, i) => `N${i + 1}`).join(',') + ',')
   await page.getByLabel('Who is hosting?').fill('Meera')
   const shown = await page.locator('.chip').allTextContents()
+  await next(page)
+  await next(page)
   const reply = page.waitForResponse((r) => r.url() === `${API}/events` && r.request().method() === 'POST')
   await page.getByRole('button', { name: 'Create the event' }).click()
   const { event_id } = await (await reply).json()

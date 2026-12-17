@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { api, messageOf } from '../api'
 import { list, namesOf, titleOf, whenText } from '../lib/format'
+import { budgetOf, type Money } from '../lib/money'
 import { fromDish, isBlank, toDish } from '../lib/parse'
 import { eventPath } from '../lib/route'
 import { useSaved, type Saved } from '../lib/storage'
@@ -9,7 +10,7 @@ import { useEvent } from '../lib/useEvent'
 import { ActionButton, ErrorNote, Link, NoEvent, PageTitle, ShareButton, TopBar } from '../parts/Bits'
 import Figure from '../parts/Figure'
 import MenuEditor from '../parts/MenuEditor'
-import MoneyFields from '../parts/MoneyFields'
+import Budget from '../parts/Budget'
 import Seat from '../parts/Seat'
 import type { EventView, PersonView, Status } from '../types'
 
@@ -50,7 +51,8 @@ function NextStep({ event, saved, away }: { event: EventView; saved: Saved; away
   )
 }
 
-const moneyOf = (event: EventView) => ({
+const moneyOf = (event: EventView): Money => ({
+  each: null, people: null,
   budget: String(event.budget_rupees),
   tax: String(event.tax_percent),
   fee: String(event.fee_rupees),
@@ -68,6 +70,7 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
   const [busy, setBusy] = useState(false)
   const [locked, setLocked] = useState('')
   const claimed = event.people.filter((p) => p.claimed)
+  const guests = event.people.filter((p) => p.status !== 'out').length
 
   useEffect(() => {
     if (window.location.hash === '#edit') section.current?.scrollIntoView()
@@ -107,7 +110,7 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
     const saved = await patch(
       {
         menu: menu.filter((d) => !isBlank(d)).map(toDish),
-        budget_rupees: Number(money.budget), tax_percent: Number(money.tax), fee_rupees: Number(money.fee),
+        budget_rupees: Number(budgetOf(money, guests)), tax_percent: Number(money.tax), fee_rupees: Number(money.fee),
       },
       'Menu and budget saved.',
     )
@@ -138,7 +141,7 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
       <p role="status" className="said">{said}</p>
       {editing && (
         <form onSubmit={save} className="form edit-form">
-          <MoneyFields value={money} onChange={setMoney} />
+          <Budget value={money} guests={guests} onChange={setMoney} />
           <MenuEditor rows={menu} onChange={setMenu} />
           <div className="button-row">
             <button className="button" aria-disabled={busy}>{busy ? 'Saving' : 'Save menu and budget'}</button>

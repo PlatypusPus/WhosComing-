@@ -1,13 +1,26 @@
-import { useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
 import { api, messageOf } from '../api'
-import { list } from '../lib/format'
-import { blankDish, isBlank, mergeNames, nameKey, parseNames, toDish, type DishDraft } from '../lib/parse'
+import { list, whenText } from '../lib/format'
+import { budgetOf, type Money } from '../lib/money'
+import { isBlank, mergeNames, nameKey, parseNames, toDish, type DishDraft } from '../lib/parse'
 import { eventPath, inviteLink, markMoved } from '../lib/route'
 import { remember } from '../lib/storage'
 import { ErrorNote, Link, PageTitle, ShareButton, TopBar } from '../parts/Bits'
+import Budget from '../parts/Budget'
 import MenuEditor from '../parts/MenuEditor'
-import MoneyFields from '../parts/MoneyFields'
 import PlaceField from '../parts/PlaceField'
+import Seat from '../parts/Seat'
+import { DayPicker, TimePicker } from '../parts/When'
+
+const STEPS = [
+  ['Plan', 'What are you planning?'],
+  ['Place', 'Where are you eating?'],
+  ['Guests', 'Who is invited?'],
+  ['Budget', 'How much per person?'],
+  ['Menu', 'What is on the menu?'],
+]
+const TITLES = ['Lunch', 'Dinner', 'Birthday treat', 'Team lunch']
+const SEATS = 8
 
 function Ready({ id, title }: { id: string; title: string }) {
   return (
@@ -32,10 +45,25 @@ function Ready({ id, title }: { id: string; title: string }) {
   )
 }
 
+/** The table fills up as guests are added. Latest guests stay in view. */
+function Table({ names, host }: { names: string[]; host: string }) {
+  const seated = names.slice(-SEATS)
+  return (
+    <div className="hero-table laying" aria-hidden="true">
+      {/* The host keeps one seat while their name is being typed. */}
+      {seated.map((n) => <div className="seat" key={n === host ? 'host' : n}><Seat name={n} /></div>)}
+      {Array.from({ length: Math.max(0, 6 - seated.length) }, (_, i) => <div className="seat" key={i}><Seat /></div>)}
+    </div>
+  )
+}
+
 export default function Create() {
+  const [step, setStep] = useState(0)
+  const [reached, setReached] = useState(0)
   const [made, setMade] = useState<{ id: string; title: string } | null>(null)
   const [title, setTitle] = useState('')
-  const [when, setWhen] = useState('')
+  const [day, setDay] = useState('')
+  const [time, setTime] = useState('13:00')
   const [place, setPlace] = useState('')
   const [host, setHost] = useState('')
   const [eating, setEating] = useState(true)
@@ -43,11 +71,26 @@ export default function Create() {
   const [note, setNote] = useState('')
   const [names, setNames] = useState<string[]>([])
   const [typed, setTyped] = useState('')
-  const [money, setMoney] = useState({ budget: '', tax: '5', fee: '0' })
-  const [menu, setMenu] = useState<DishDraft[]>(() => [blankDish()])
+  const [money, setMoney] = useState<Money>({ budget: '', each: 300, people: null, tax: '5', fee: '0' })
+  const [menu, setMenu] = useState<DishDraft[]>([])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
+
+  // Each step is a place in the browser's history, so the phone's back button goes back one step.
+  useEffect(() => {
+    const back = (e: PopStateEvent) => setStep(Math.min(Number(e.state?.step) || 0, STEPS.length - 1))
+    window.addEventListener('popstate', back)
+    return () => window.removeEventListener('popstate', back)
+  }, [])
+  const goTo = (next: number) => {
+    window.history.pushState({ step: next }, '')
+    setError('')
+    setStep(next)
+    setReached((r) => Math.max(r, next))
+    window.scrollTo(0, 0)
+  }
+  const when = day && `${day}T${time}`
 
   const addNames = (text: string) => {
     setNames((have) => mergeNames(have, parseNames(text)))
@@ -60,8 +103,7 @@ export default function Create() {
     addNames(text)
   }
   const hostName = host.trim()
-  const invited = (more: string[] = []) => mergeNames(eating && hostName ? [hostName] : [], [...names, ...more])
-  const coming = invited()
+  const coming = mergeNames(eating && hostName ? [hostName] : [], names)
   const total = coming.length
   // Exactly who will be invited. The host is counted through the tick box, so they are not listed twice.
   const missed = names.filter((n) => !coming.some((c) => nameKey(c) === nameKey(n)))
@@ -69,6 +111,11 @@ export default function Create() {
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
+    if (step < STEPS.length - 1) {
+      if (step === 0 && !day) return setError('Pick a day first.')
+      if (step === 2) addNames(typed) // a name still in the box counts, even if "Add" was not pressed
+      return goTo(step + 1)
+    }
     if (sending.current) return
     sending.current = true
     setBusy(true)
@@ -76,9 +123,8 @@ export default function Create() {
     try {
       const created = await api.create({
         title: title.trim(), host_name: hostName, host_is_treating: treating, when, place: place.trim(), note: note.trim(),
-        // A name still in the box counts, even if "Add" was not pressed.
-        names: invited(parseNames(typed)),
-        budget_rupees: Number(money.budget), tax_percent: Number(money.tax), fee_rupees: Number(money.fee),
+        names: coming,
+        budget_rupees: Number(budgetOf(money, total)), tax_percent: Number(money.tax), fee_rupees: Number(money.fee),
         menu: menu.filter((d) => !isBlank(d)).map(toDish),
       })
       remember(created.event_id, { title: title.trim(), organiser: created.organiser_token })
@@ -93,94 +139,129 @@ export default function Create() {
   }
 
   if (made) return <Ready {...made} />
+  const invite = [title.trim(), whenText(when), place.trim()].filter(Boolean).join(', ')
   return (
     <>
       <TopBar />
-      <div className="band">
-        <PageTitle>Create an event</PageTitle>
+      <div className="band laying-band">
+        <PageTitle page="Create an event" step={String(step)}>{STEPS[step][1]}</PageTitle>
+        <p className="facts">{invite || 'Five quick steps, then share one link.'}</p>
+        <Table names={coming} host={hostName} />
       </div>
-      <main className="page">
+      <main className="page create">
+        <nav aria-label="Steps">
+          <ol className="progress">
+            {STEPS.map(([name], i) => (
+              <li key={name}>
+                <button type="button" disabled={i > reached} data-done={i < reached} aria-current={i === step ? 'step' : undefined} onClick={() => i !== step && goTo(i)}>
+                  {name}
+                </button>
+              </li>
+            ))}
+          </ol>
+        </nav>
         <form onSubmit={submit} className="form">
-          <section>
-            <h2>The plan</h2>
-            <div className="fields">
-              <label>
-                What is it?
-                <input name="title" value={title} required maxLength={80} pattern=".*\S.*" placeholder="Sunday lunch" onChange={(e) => setTitle(e.target.value)} />
-              </label>
-              <label>
-                Date and time
-                <input name="when" type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} />
-              </label>
+          {step === 0 && (
+            <>
+              <section>
+                <label>
+                  What is it?
+                  <input name="title" value={title} required maxLength={80} pattern=".*\S.*" placeholder="Sunday lunch" onChange={(e) => setTitle(e.target.value)} />
+                </label>
+                <div className="pills" role="group" aria-label="Ideas">
+                  {TITLES.map((t) => <button key={t} type="button" className="pill" aria-pressed={title === t} onClick={() => setTitle(t)}>{t}</button>)}
+                </div>
+              </section>
+              <section>
+                <h2>Which day?</h2>
+                <DayPicker value={day} onChange={(d) => { setDay(d); setError('') }} />
+              </section>
+              <section>
+                <h2>What time?</h2>
+                <TimePicker value={time} onChange={setTime} />
+              </section>
+            </>
+          )}
+
+          {step === 1 && (
+            <section>
               <PlaceField value={place} onChange={setPlace} />
+              <label>
+                <span>Message for guests <span className="soft">(optional)</span></span>
+                <textarea name="note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+              </label>
+            </section>
+          )}
+
+          {step === 2 && (
+            <section>
               <label>
                 Who is hosting?
                 <input name="host" value={host} required maxLength={40} pattern=".*\S.*" autoComplete="name" onChange={(e) => setHost(e.target.value)} />
               </label>
-            </div>
-            <label className="check">
-              <input type="checkbox" name="treating" checked={treating} onChange={(e) => setTreating(e.target.checked)} />
-              {hostName || 'The host'} is treating everyone
-            </label>
-            <label className="check">
-              <input type="checkbox" name="eating" checked={eating} onChange={(e) => setEating(e.target.checked)} />
-              {hostName || 'The host'} is eating too, so add them to the list
-            </label>
-            <label>
-              <span>Message for guests <span className="soft">(optional)</span></span>
-              <textarea name="note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
-            </label>
-          </section>
+              <div>
+                <label className="check">
+                  <input type="checkbox" name="eating" checked={eating} onChange={(e) => setEating(e.target.checked)} />
+                  {hostName || 'The host'} is eating too
+                </label>
+                <label className="check">
+                  <input type="checkbox" name="treating" checked={treating} onChange={(e) => setTreating(e.target.checked)} />
+                  {hostName || 'The host'} is treating everyone
+                </label>
+              </div>
+              <label htmlFor="names">Add names</label>
+              <div className="add-name">
+                <input
+                  id="names" value={typed} autoComplete="off" enterKeyHint="enter" aria-describedby="names-hint"
+                  onPaste={paste}
+                  onChange={(e) => (/[,;]/.test(e.target.value) ? addNames(e.target.value) : setTyped(e.target.value))}
+                  onKeyDown={(e) => {
+                    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+                    e.preventDefault()
+                    addNames(typed)
+                  }}
+                />
+                <button type="button" className="button quiet" onClick={() => addNames(typed)} disabled={!typed.trim()}>Add</button>
+              </div>
+              <p className="hint" id="names-hint">
+                Press Enter after each name, or paste a whole list. Guests can add themselves later too.
+              </p>
+              <p role="status" className="said">
+                {total > 0 && `${total} invited${eating && hostName ? `, counting ${hostName}` : ''}${total >= 40 ? '. That is the most one event can hold.' : ''}${missed.length ? ` ${list(missed)} did not fit.` : ''}`}
+              </p>
+              {shown.length > 0 && (
+                <ul className="chips">
+                  {shown.map((n) => (
+                    <li key={n}>
+                      <button type="button" className="chip" onClick={() => setNames(names.filter((x) => x !== n))} aria-label={`Remove ${n}`}>
+                        <span>{n}</span>
+                        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" /></svg>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
 
-          <section>
-            <h2>Who is invited?</h2>
-            <label htmlFor="names">Add names</label>
-            <div className="add-name">
-              <input
-                id="names" value={typed} autoComplete="off" enterKeyHint="enter" aria-describedby="names-hint"
-                onPaste={paste}
-                onChange={(e) => (/[,;]/.test(e.target.value) ? addNames(e.target.value) : setTyped(e.target.value))}
-                onKeyDown={(e) => {
-                  if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-                  e.preventDefault()
-                  addNames(typed)
-                }}
-              />
-              <button type="button" className="button quiet" onClick={() => addNames(typed)} disabled={!typed.trim()}>Add</button>
-            </div>
-            <p className="hint" id="names-hint">
-              Press Enter after each name, or paste a whole list. Guests can add themselves later too.
-            </p>
-            <p role="status" className="said">
-              {total > 0 && `${total} invited${eating && hostName ? `, counting ${hostName}` : ''}${total >= 40 ? '. That is the most one event can hold.' : ''}${missed.length ? ` ${list(missed)} did not fit.` : ''}`}
-            </p>
-            {shown.length > 0 && (
-              <ul className="chips">
-                {shown.map((n) => (
-                  <li key={n}>
-                    <button type="button" className="chip" onClick={() => setNames(names.filter((x) => x !== n))} aria-label={`Remove ${n}`}>
-                      <span>{n}</span>
-                      <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 6l8 8M14 6l-8 8" /></svg>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
+          {step === 3 && <Budget value={money} guests={total} onChange={setMoney} />}
 
-          <section>
-            <h2>The money</h2>
-            <MoneyFields value={money} onChange={setMoney} />
-          </section>
-
-          <section>
-            <h2>The menu</h2>
-            <p>Add what the restaurant offers. You can also do this later, before you plan the order.</p>
-            <MenuEditor rows={menu} onChange={setMenu} />
-          </section>
+          {step === 4 && (
+            <section>
+              <p>Add what the restaurant offers. You can also do this later, before you plan the order.</p>
+              <MenuEditor rows={menu} onChange={setMenu} />
+            </section>
+          )}
 
           <ErrorNote>{error}</ErrorNote>
-          <button className="button wide" aria-disabled={busy}>{busy ? 'Creating the event' : 'Create the event'}</button>
+          <div className="step-buttons">
+            {step > 0 && <button type="button" className="button quiet" onClick={() => goTo(step - 1)}>Back</button>}
+            {step < STEPS.length - 1 ? (
+              <button className="button">Next</button>
+            ) : (
+              <button className="button" aria-disabled={busy}>{busy ? 'Creating the event' : 'Create the event'}</button>
+            )}
+          </div>
         </form>
       </main>
     </>

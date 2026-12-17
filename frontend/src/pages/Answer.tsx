@@ -6,7 +6,7 @@ import { canEat, nameKey } from '../lib/parse'
 import { eventPath, go } from '../lib/route'
 import { newToken, recall, remember, useSaved, type Saved } from '../lib/storage'
 import { useEvent } from '../lib/useEvent'
-import { ErrorNote, Link, NoEvent, PageTitle, TopBar } from '../parts/Bits'
+import { ErrorNote, Link, NoEvent, PageTitle, Stepper, TopBar } from '../parts/Bits'
 import Figure from '../parts/Figure'
 import { DietMark, Plates } from '../parts/Food'
 import type { AnswerIn, Diet, EventView, Hunger, PersonView } from '../types'
@@ -266,18 +266,13 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
               </div>
             </fieldset>
           )}
-          <div className="stepper">
-            <span id="minimum">Smallest group you would join, counting you</span>
-            <div role="group" aria-labelledby="minimum">
-              <button type="button" aria-label="Fewer people" disabled={!total} onClick={() => setTotal(total <= 2 ? 0 : total - 1)}>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12" /></svg>
-              </button>
-              <output>{total || 'Any'}</output>
-              <button type="button" aria-label="More people" disabled={total >= 40} onClick={() => setTotal(total < 2 ? 2 : total + 1)}>
-                <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h12M10 4v12" /></svg>
-              </button>
-            </div>
-          </div>
+          <Stepper
+            label="Smallest group you would join, counting you" fewer="Fewer people" more="More people"
+            onFewer={total ? () => setTotal(total <= 2 ? 0 : total - 1) : undefined}
+            onMore={total < 40 ? () => setTotal(total < 2 ? 2 : total + 1) : undefined}
+          >
+            {total || 'Any'}
+          </Stepper>
           <p role="status" className="sentence">{sentence || 'Pick a person or a number to finish this.'}</p>
         </section>
       )}

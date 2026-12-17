@@ -28,6 +28,8 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 | 3 Independent review | Done. 12 defects found (1 high, 4 medium, 7 low), all fixed. 314 backend, 20 website and 10 browser tests pass |
 | 4 Deploy | Deployed on 18 December 2026 with Shovn's approval: <https://main.d1rhw40mxoqzpp.amplifyapp.com>. All 10 browser tests pass against the live site. Direct links, security headers and the website-only browser rule checked. Logs read in full after testing (1,385 lines): no names, notes, tokens, event ids or addresses, and no server errors. Two real phones still to test |
 | Restaurant search | Added on 18 December 2026 with Amazon Location Service, after Shovn chose it. Zomato does not allow apps to be built on its server. 327 backend, 20 website and 12 browser tests pass, and the 12 browser tests also pass on the live site |
+| Create page | Rebuilt as five steps on 18 December 2026: calendar, meal times, a budget slider for each person, and a table that fills as guests are added. 327 backend, 25 website and 13 browser tests pass |
+| Own address | `whoscoming.shov.in` is set up in AWS. Waiting for two DNS records on Cloudflare |
 | 5 Submission pack | README, `docs/EXPLAIN.md`, MIT licence, and drafts of `docs/WRITEUP.md` and `docs/VIDEO_SCRIPT.md` written. Pushed to GitHub with Shovn's approval. Still needed: video, submission |
 
 ## Blocked
