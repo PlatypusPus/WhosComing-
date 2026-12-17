@@ -78,6 +78,7 @@ Resources:
           STORE: dynamodb
           TABLE_NAME: !Ref EventsTable
           NOTES: !Ref NotesMode
+          PLACES: amazon
           MODEL_ID: !Ref ModelId
           ALLOWED_ORIGIN: !If
             - UseOwnWebsite
@@ -86,12 +87,16 @@ Resources:
       Policies:
         - Version: "2012-10-17"
           Statement:
-            # The code only queries and puts. A transaction of puts needs PutItem.
+            # The code only queries, puts, and counts searches. A transaction of puts needs PutItem.
             - Effect: Allow
               Action:
                 - dynamodb:PutItem
                 - dynamodb:Query
+                - dynamodb:UpdateItem
               Resource: !GetAtt EventsTable.Arn
+            - Effect: Allow
+              Action: geo-places:SearchText
+              Resource: !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
       # One entry per call in docs/CONTRACT.md. A new call must be added here too.
       # Listing them keeps other paths away from the function, lets API Gateway
       # answer browser preflight checks, and gives the access log useful names.
@@ -105,6 +110,7 @@ Resources:
         ReadNote: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{id}/people/{pid}/note" } }
         PlanOrder: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{id}/order" } }
         Demo: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /demo } }
+        FindPlaces: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /places } }
 
   # Permission for the one model, created only when NotesMode is bedrock.
   # An inference profile needs two grants: the profile itself, and the model in
@@ -161,6 +167,11 @@ Resources:
       DefaultRouteSettings:
         ThrottlingRateLimit: 20
         ThrottlingBurstLimit: 50
+      # Each search costs money. main.py also has a daily limit, which caps the cost.
+      RouteSettings:
+        "POST /places":
+          ThrottlingRateLimit: 2
+          ThrottlingBurstLimit: 5
       # Anyone who has an event id can open that event. So log the route, such as
       # "GET /events/{id}", and never the real path, the caller's address or headers.
       AccessLogSettings:

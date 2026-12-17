@@ -189,6 +189,15 @@ input[type=radio], input[type=checkbox] { flex: none; width: 22px; height: 22px;
 .add-name input { flex: 1; width: 0; }
 .add-name .button { min-height: 48px; }
 #names-hint, .add-name { margin-top: -8px; }
+.place-field { display: grid; gap: 6px; }
+.place-field .add-name { margin-top: 0; }
+.found { display: grid; gap: 8px; }
+.found button {
+  display: block; width: 100%; min-height: 48px; padding: 8px 14px; border: 2px solid var(--line); border-radius: 12px;
+  background: #fff; text-align: left; overflow-wrap: anywhere;
+}
+.found button:hover { border-color: var(--beet); }
+.found span { display: block; font-size: .9375rem; color: var(--beet-soft); }
 .form section > .button { justify-self: start; }
 .chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .chips li { min-width: 0; max-width: 100%; }

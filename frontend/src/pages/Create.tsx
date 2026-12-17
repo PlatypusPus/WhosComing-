@@ -7,6 +7,7 @@ import { remember } from '../lib/storage'
 import { ErrorNote, Link, PageTitle, ShareButton, TopBar } from '../parts/Bits'
 import MenuEditor from '../parts/MenuEditor'
 import MoneyFields from '../parts/MoneyFields'
+import PlaceField from '../parts/PlaceField'
 
 function Ready({ id, title }: { id: string; title: string }) {
   return (
@@ -111,10 +112,7 @@ export default function Create() {
                 Date and time
                 <input name="when" type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} />
               </label>
-              <label>
-                Place
-                <input name="place" value={place} required maxLength={80} pattern=".*\S.*" onChange={(e) => setPlace(e.target.value)} />
-              </label>
+              <PlaceField value={place} onChange={setPlace} />
               <label>
                 Who is hosting?
                 <input name="host" value={host} required maxLength={40} pattern=".*\S.*" autoComplete="name" onChange={(e) => setHost(e.target.value)} />

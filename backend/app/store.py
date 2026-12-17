@@ -11,6 +11,7 @@ import json
 import os
 import threading
 import time
+from collections import Counter
 from dataclasses import dataclass, field
 from decimal import Decimal
 
@@ -37,6 +38,7 @@ class MemoryStore:
     def __init__(self):
         self._events: dict[str, Snapshot] = {}
         self._lock = threading.Lock()
+        self._searches: Counter[str] = Counter()
 
     def create(self, snapshot: Snapshot) -> None:
         with self._lock:
@@ -61,6 +63,18 @@ class MemoryStore:
             self._events[snapshot.event.id] = saved
             return True
 
+    def take_search(self, limit: int) -> bool:
+        """Count one paid restaurant search. False if today's are used up."""
+        with self._lock:
+            if self._searches[today()] >= limit:
+                return False
+            self._searches[today()] += 1
+            return True
+
+
+def today() -> str:
+    return time.strftime("%Y-%m-%d", time.gmtime())
+
 
 def to_item(model: Event | Person) -> dict:
     """DynamoDB takes Decimal, not float."""
@@ -68,7 +82,10 @@ def to_item(model: Event | Person) -> dict:
 
 
 class DynamoStore:
-    """One table. PK is EVENT#<id>. SK is META or PERSON#<id>."""
+    """One table. PK is EVENT#<id>. SK is META or PERSON#<id>.
+
+    One more item a day, PK SEARCHES#<date>, counts restaurant searches.
+    """
 
     def __init__(self, table_name: str):
         import boto3
@@ -156,6 +173,25 @@ class DynamoStore:
             if codes <= {"None", "ConditionalCheckFailed", "TransactionConflict"}:
                 return False
             raise
+        return True
+
+    def take_search(self, limit: int) -> bool:
+        """Count one paid restaurant search. False if today's are used up."""
+        try:
+            # One step in the database, so requests at the same moment cannot pass the limit.
+            self._client.update_item(
+                TableName=self._name,
+                Key={"PK": f"SEARCHES#{today()}", "SK": "COUNT"},
+                UpdateExpression="SET expires_at = :end ADD used :one",
+                ConditionExpression="attribute_not_exists(used) OR used < :limit",
+                ExpressionAttributeValues={
+                    ":one": 1,
+                    ":limit": limit,
+                    ":end": int(time.time()) + 2 * 24 * 60 * 60,
+                },
+            )
+        except self._client.exceptions.ConditionalCheckFailedException:
+            return False
         return True
 
 

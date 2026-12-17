@@ -287,3 +287,17 @@ class EventView(Strict):
     people: list[PersonView]
     plan: OrderPlan | None  # only present once the organiser confirms it
     plan_confirmed: bool
+
+
+class PlaceSearch(Strict):
+    query: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=80)]
+
+
+class PlaceFound(Strict):
+    name: str
+    address: str
+    place: str  # what goes in the event's place box
+
+
+class PlacesFound(Strict):
+    places: list[PlaceFound]

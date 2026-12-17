@@ -193,6 +193,8 @@ export async function fakeCall(
     })
     return { ...made, unlock_person_id: 'rohan' }
   }
+  if (root === 'places')
+    return { places: [{ name: 'Sample Kitchen', address: '1 Example Road, Sample Nagar', place: 'Sample Kitchen, Sample Nagar' }] }
   if (!id) {
     const { names, ...rest } = body as EventIn
     return create(db, { ...rest, ...base, id: code(), is_sample: false, people: names.map((n) => blank(code(), n)) })

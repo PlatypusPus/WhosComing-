@@ -20,7 +20,7 @@ from mangum import Mangum
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import demo as sample
-from . import notes
+from . import notes, places
 from .models import (
     MAX_PEOPLE,
     AnswerIn,
@@ -37,6 +37,8 @@ from .models import (
     Person,
     PersonJoin,
     PersonView,
+    PlaceSearch,
+    PlacesFound,
     name_key,
 )
 from .order import plan_order
@@ -45,6 +47,7 @@ from .store import Snapshot, make_store
 
 MAX_BODY = 64 * 1024
 SAVE_TRIES = 10
+SEARCHES_A_DAY = 100  # for everyone together. 100 cost 0.40 US dollars.
 
 log = logging.getLogger("whoscoming")
 log.setLevel(logging.INFO)
@@ -427,6 +430,23 @@ def order(event_id: str, token: OrganiserToken = "") -> OrderPlan:
 
     update(event_id, change)
     return plan
+
+
+@app.post("/places")
+def find_places(body: PlaceSearch) -> PlacesFound:
+    try:
+        return PlacesFound(
+            places=places.find_places(body.query, lambda: store.take_search(SEARCHES_A_DAY))
+        )
+    except places.SearchLimit:
+        raise HTTPException(
+            429, "Restaurant search has reached its limit for today. Please type the place."
+        ) from None
+    except Exception as error:  # the search is extra, so it never shows as a crash
+        log.warning("place search failed: %s", type(error).__name__)
+        raise HTTPException(
+            503, "Restaurant search is not working right now. Please type the place."
+        ) from None
 
 
 @app.post("/demo", status_code=201)

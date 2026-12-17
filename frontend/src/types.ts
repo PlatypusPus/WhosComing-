@@ -131,3 +131,9 @@ export interface NoteReading {
   used_ai: boolean
   message: string
 }
+
+export interface PlaceFound {
+  name: string
+  address: string
+  place: string
+}

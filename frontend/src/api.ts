@@ -1,6 +1,6 @@
 // The only file that talks to the network.
 import type {
-  AnswerIn, Created, DemoCreated, Diet, EventIn, EventPatch, EventView, Joined, NoteReading, OrderPlan,
+  AnswerIn, Created, DemoCreated, Diet, EventIn, EventPatch, EventView, Joined, NoteReading, OrderPlan, PlaceFound,
 } from './types'
 
 const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
@@ -53,6 +53,7 @@ const person = (id: string, pid: string) => `${at(id)}/people/${encodeURICompone
 
 export const api = {
   create: (event: EventIn) => call<Created>('POST', '/events', event),
+  findPlaces: (query: string) => call<{ places: PlaceFound[] }>('POST', '/places', { query }),
   demo: () => call<DemoCreated>('POST', '/demo'),
   event: (id: string) => call<EventView>('GET', at(id)),
   patch: (id: string, token: string, patch: EventPatch) =>
