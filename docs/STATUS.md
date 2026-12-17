@@ -23,8 +23,8 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 | Phase | State |
 | --- | --- |
 | 0 Foundation | Done. Backend health check answers, website shows sample data |
-| 1 Parallel build | In progress. Merged: A resolver, B order planner, C API, E AWS templates and scripts. 301 backend tests pass. Still building: D website |
-| 2 Join up | Not started |
+| 1 Parallel build | Done. Agents A to E merged. 301 backend tests and 19 website tests pass |
+| 2 Join up | In progress. Real calls in place. Writing the automated browser test |
 | 3 Independent review | Not started. Stop before deploying |
 | 4 Deploy | Needs Shovn's approval |
 | 5 Submission pack | Not started |
@@ -37,4 +37,4 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 - Website, from `frontend/`: `npm ci`, then `npm run dev`, `npm test`, `npm run build`
 
 ## Next command
-- `git worktree list` and `git branch` show the Phase 1 branches. Read each change, merge one at a time, and run all tests after each merge.
+- Finish Phase 2: browser test with two separate guests, screenshots at 360 and 1280 pixels. Then Phase 3.
