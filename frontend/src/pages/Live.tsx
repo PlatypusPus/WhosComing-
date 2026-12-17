@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type FormEvent, type ReactNode } from 'react'
 import { api, messageOf } from '../api'
-import { list, titleOf, whenText } from '../lib/format'
+import { list, namesOf, titleOf, whenText } from '../lib/format'
 import { fromDish, isBlank, toDish } from '../lib/parse'
 import { eventPath } from '../lib/route'
 import { useSaved, type Saved } from '../lib/storage'
@@ -14,7 +14,7 @@ import Seat from '../parts/Seat'
 import type { EventView, PersonView, Status } from '../types'
 
 /** The one thing to do next, for whoever is looking. */
-function NextStep({ event, saved }: { event: EventView; saved: Saved }) {
+function NextStep({ event, saved, away }: { event: EventView; saved: Saved; away: boolean }) {
   const { id } = event
   const answer = eventPath(id, 'answer')
   const plan = eventPath(id, 'plan')
@@ -43,7 +43,7 @@ function NextStep({ event, saved }: { event: EventView; saved: Saved }) {
     action = <Link to={answer} className="button">{me ? `Answer as ${me.name}` : 'Are you coming? Answer now'}</Link>
   }
   return (
-    <div className="next-step">
+    <div className="next-step" data-away={away} inert={away}>
       {words && <p>{words}</p>}
       {action}
     </div>
@@ -143,7 +143,7 @@ function Words({ person, me }: { person: PersonView; me?: string }) {
 }
 
 /** Says who joined, once the movement has finished. */
-function useAnnouncement(event: EventView | null, settled: boolean) {
+function useAnnouncement(event: EventView | null, seated: string[], settled: boolean) {
   const last = useRef<EventView | null>(null)
   const [text, setText] = useState('')
   useEffect(() => {
@@ -152,7 +152,7 @@ function useAnnouncement(event: EventView | null, settled: boolean) {
     if (!settled || last.current === event) return
     const was = new Map(last.current.people.map((p) => [p.id, p.status]))
     last.current = event
-    const joined = event.people.filter((p) => p.status === 'in' && was.get(p.id) !== 'in').map((p) => p.name)
+    const joined = namesOf(seated.filter((id) => was.get(id) !== 'in'), event.people)
     const left = event.people.filter((p) => p.status !== 'in' && was.get(p.id) === 'in').map((p) => p.name)
     if (!joined.length && !left.length) return
     setText(
@@ -162,7 +162,7 @@ function useAnnouncement(event: EventView | null, settled: boolean) {
         `${event.headcount} coming.`,
       ].filter(Boolean).join(' '),
     )
-  }, [event, settled])
+  }, [event, seated, settled])
   return text
 }
 
@@ -172,8 +172,14 @@ export default function Live({ id }: { id: string }) {
   const root = useRef<HTMLElement>(null)
   const table = useRef<HTMLUListElement>(null)
   const [seats, setSeats] = useState(4)
-  const { view, settled } = useArrivals(id, event, root)
-  const announcement = useAnnouncement(view, settled)
+  const { view, seated, settled } = useArrivals(id, event, root)
+  const announcement = useAnnouncement(view, seated, settled)
+
+  // On a phone, bring the number and the table into view together before people walk in.
+  useEffect(() => {
+    const top = (document.querySelector('.count')?.getBoundingClientRect().top ?? 0) - 12
+    if (!settled && top > 0 && window.innerWidth < 900) window.scrollBy({ top, behavior: 'smooth' })
+  }, [settled])
   const ready = view !== null && problem?.kind !== 'missing'
 
   useLayoutEffect(() => {
@@ -188,7 +194,7 @@ export default function Live({ id }: { id: string }) {
 
   if (!ready) return <NoEvent problem={problem} retry={refresh} />
 
-  const there = view.people.filter((p) => p.status === 'in')
+  const there = seated.flatMap((pid) => view.people.find((p) => p.id === pid) ?? [])
   const free = there.length ? (seats - (there.length % seats)) % seats : seats
   const asked = view.people.length
 
@@ -198,7 +204,7 @@ export default function Live({ id }: { id: string }) {
         <TopBar><ShareButton id={id} title={titleOf(view)} className="button dark small" /></TopBar>
         <div className="stage-inner">
           <div className="stage-info">
-            {view.is_sample && <p className="sample-tag">Sample event. People and prices are invented.</p>}
+            {view.is_sample && <p className="sample-tag">Sample event. All of it is invented.</p>}
             <PageTitle>{titleOf(view)}</PageTitle>
             <p className="facts">
               {[whenText(view.when), view.place].filter(Boolean).join(', ')}
@@ -212,14 +218,14 @@ export default function Live({ id }: { id: string }) {
                 <b>coming</b> of {asked} invited
               </span>
             </p>
-            <NextStep event={view} saved={saved} />
+            <NextStep event={view} saved={saved} away={!settled} />
           </div>
           <div className="stage-table">
             <h2 className="sr-only">In</h2>
             <ul className="seats" ref={table} style={{ '--seats': seats } as CSSProperties}>
               {there.map((p) => (
                 <li key={p.id} className="seat" data-pid={p.id} data-section="in">
-                  <Seat id={p.id}><Words person={p} me={saved.me} /></Seat>
+                  <Seat name={p.name}><Words person={p} me={saved.me} /></Seat>
                 </li>
               ))}
               {Array.from({ length: free }, (_, i) => (
@@ -245,7 +251,7 @@ export default function Live({ id }: { id: string }) {
               <ul>
                 {people.map((p) => (
                   <li key={p.id} className="guest" data-pid={p.id} data-section={status}>
-                    <Figure id={p.id} status={status} />
+                    <Figure name={p.name} status={status} />
                     <span className="words"><Words person={p} me={saved.me} /></span>
                   </li>
                 ))}

@@ -105,6 +105,7 @@ describe('who walks in next', () => {
       counts.push(scene.view.headcount)
     }
     expect(counts).toEqual([1, 2, 3, 4, 5])
+    expect(scene.seated).toEqual(['host', 'a', 'b', 'c', 'd'])
     expect(receive(still(event(before)), event(after), false).view.headcount).toBe(5)
   })
 })

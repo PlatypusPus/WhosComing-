@@ -59,7 +59,7 @@ function Order({ plan, event }: { plan: OrderPlan; event: EventView }) {
         <ul className="shares">
           {plan.shares.map((s) => (
             <li key={s.person_id}>
-              <Figure id={s.person_id} />
+              <Figure name={s.name} />
               <div className="share-words">
                 <b>{s.name}</b>
                 <span>{list(s.portions.map((p) => `${quantity(p.quarters)} ${dish(p.dish_id)}`))}</span>
@@ -165,7 +165,7 @@ export default function Plan({ id }: { id: string }) {
     <>
       <TopBar />
       <div className="band">
-        {event.is_sample && <p className="sample-tag">Sample event. People and prices are invented.</p>}
+        {event.is_sample && <p className="sample-tag">Sample event. All of it is invented.</p>}
         <PageTitle page={`Order: ${event.title}`}>
           {confirmed ? 'The order is set' : shown?.status === 'ok' ? 'Here is the order' : 'Plan the order'}
         </PageTitle>

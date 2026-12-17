@@ -26,12 +26,19 @@ const blank = (id: string, name: string): PersonView => ({
   diet: 'nonveg', hunger: 'normal', liked: [], avoided: [], status: 'no_reply', reason: 'No reply yet',
 })
 
+// The same invented people and dishes as backend/app/demo.py.
+const dish = (id: string, name: string, price_rupees: number, portions_quarters: number, diet: Dish['diet']): Dish => ({
+  id, name, price_rupees, portions_quarters, diet,
+})
 const menu: Dish[] = [
-  { id: 'chicken-biryani', name: 'Chicken biryani', price_rupees: 240, portions_quarters: 6, diet: 'nonveg' },
-  { id: 'mutton-curry', name: 'Mutton curry', price_rupees: 320, portions_quarters: 6, diet: 'nonveg' },
-  { id: 'paneer-curry', name: 'Paneer curry', price_rupees: 220, portions_quarters: 6, diet: 'veg' },
-  { id: 'veg-biryani', name: 'Veg biryani', price_rupees: 180, portions_quarters: 4, diet: 'veg' },
-  { id: 'dal-rice', name: 'Dal rice', price_rupees: 120, portions_quarters: 4, diet: 'jain' },
+  dish('chicken-biryani', 'Chicken biryani', 260, 6, 'nonveg'),
+  dish('fish-curry', 'Fish curry', 280, 5, 'nonveg'),
+  dish('egg-curry', 'Egg curry', 170, 5, 'nonveg'),
+  dish('paneer-masala', 'Paneer butter masala', 240, 6, 'veg'),
+  dish('veg-biryani', 'Veg biryani', 190, 5, 'veg'),
+  dish('chole-kulche', 'Chole kulche', 140, 4, 'veg'),
+  dish('jain-pulao', 'Jain vegetable pulao', 170, 5, 'jain'),
+  dish('moong-khichdi', 'Moong dal khichdi', 130, 4, 'jain'),
 ]
 
 const guest = (id: string, name: string, rest: Partial<PersonView>): PersonView => ({
@@ -39,18 +46,18 @@ const guest = (id: string, name: string, rest: Partial<PersonView>): PersonView 
 })
 
 const samplePeople = (): PersonView[] => [
-  guest('meera', 'Meera', { answer: 'yes', diet: 'veg', liked: ['paneer-curry'] }),
-  guest('farhan', 'Farhan', { answer: 'yes', hunger: 'large', liked: ['mutton-curry', 'chicken-biryani'] }),
-  guest('lakshmi', 'Lakshmi', { answer: 'yes', diet: 'veg', hunger: 'small', liked: ['veg-biryani'] }),
-  blank('neha', 'Neha'),
-  guest('arjun', 'Arjun', { needs_people: ['neha'], liked: ['chicken-biryani'] }),
-  guest('divya', 'Divya', { needs_people: ['arjun'], diet: 'veg', liked: ['paneer-curry'] }),
-  guest('joseph', 'Joseph', { needs_total: 7, hunger: 'large', liked: ['mutton-curry'] }),
-  guest('priya', 'Priya', { needs_people: ['divya', 'joseph'], diet: 'jain', liked: ['dal-rice'] }),
-  guest('kabir', 'Kabir', { needs_people: ['priya'], liked: ['chicken-biryani'], avoided: ['mutton-curry'] }),
-  guest('ananya', 'Ananya', { needs_people: ['imran', 'kabir'], diet: 'veg', liked: ['veg-biryani', 'paneer-curry'] }),
-  guest('imran', 'Imran', { needs_people: ['ananya'], needs_total: 10, liked: ['chicken-biryani'] }),
-  guest('vikram', 'Vikram', { answer: 'no' }),
+  guest('meera', 'Meera', { answer: 'yes', diet: 'veg', liked: ['paneer-masala', 'veg-biryani'] }),
+  guest('arjun', 'Arjun', { answer: 'yes', hunger: 'large', liked: ['chicken-biryani'] }),
+  guest('fatima', 'Fatima', { answer: 'yes', liked: ['fish-curry', 'chicken-biryani'] }),
+  guest('priya', 'Priya', { needs_people: ['rohan'], diet: 'veg', hunger: 'small', liked: ['chole-kulche'] }),
+  guest('dev', 'Dev', { needs_people: ['priya'], hunger: 'large', liked: ['chicken-biryani'], avoided: ['fish-curry'] }),
+  guest('sana', 'Sana', { needs_people: ['imran'], hunger: 'small', liked: ['veg-biryani'], avoided: ['egg-curry'] }),
+  guest('imran', 'Imran', { needs_people: ['sana', 'dev'], liked: ['fish-curry'] }),
+  guest('jignesh', 'Jignesh', { needs_total: 9, diet: 'jain', liked: ['jain-pulao'] }),
+  guest('nisha', 'Nisha', { needs_total: 10, diet: 'jain', hunger: 'small', liked: ['moong-khichdi'] }),
+  guest('kabir', 'Kabir', { answer: 'no' }),
+  guest('tara', 'Tara', { needs_people: ['kabir'], diet: 'veg', liked: ['paneer-masala'] }),
+  blank('rohan', 'Rohan'),
 ]
 
 function resolve(event: EventView) {
@@ -180,11 +187,11 @@ export async function fakeCall(
 
   if (root === 'demo') {
     const made = create(db, {
-      ...base, id: code(), title: 'Saturday team lunch', host_name: 'Meera', host_is_treating: true,
-      when: '2026-12-19T13:00', place: 'The Corner Kitchen', note: 'This is a sample event.',
-      budget_rupees: 3000, tax_percent: 5, fee_rupees: 40, menu, is_sample: true, people: samplePeople(),
+      ...base, id: code(), title: 'Sample event: Sunday team lunch', host_name: 'Meera', host_is_treating: true,
+      when: '2026-12-20T13:00', place: "Meera's terrace", note: 'This is a sample event.',
+      budget_rupees: 3000, tax_percent: 5, fee_rupees: 60, menu, is_sample: true, people: samplePeople(),
     })
-    return { ...made, unlock_person_id: 'neha' }
+    return { ...made, unlock_person_id: 'rohan' }
   }
   if (!id) {
     const { names, ...rest } = body as EventIn

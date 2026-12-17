@@ -19,13 +19,13 @@ function Plate({ full }: { full: boolean }) {
   )
 }
 
-/** Someone at the table. With no id it is an empty place. */
-export default function Seat({ id, children }: { id?: string; children?: ReactNode }) {
+/** Someone at the table. With no name it is an empty place. */
+export default function Seat({ name, children }: { name?: string; children?: ReactNode }) {
   return (
     <>
-      <div className="seat-figure">{id && <Figure id={id} />}</div>
+      <div className="seat-figure">{name && <Figure name={name} />}</div>
       <div className="seat-table">
-        <Plate full={!!id} />
+        <Plate full={!!name} />
       </div>
       {children && <div className="seat-words words">{children}</div>}
     </>

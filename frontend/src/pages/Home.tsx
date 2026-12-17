@@ -44,7 +44,7 @@ export default function Home() {
           <ul className="hero-table" aria-hidden="true">
             {GUESTS.map((id, i) => (
               <li key={id} className="seat" style={{ '--i': i } as CSSProperties}>
-                <Seat id={id} />
+                <Seat name={id} />
               </li>
             ))}
           </ul>

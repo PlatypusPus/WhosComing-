@@ -64,14 +64,14 @@ function PickName({ event, saved, refresh, done }: {
           {free.map((p) => (
             <label key={p.id} className="name-choice">
               <input type="radio" name="who" checked={picked === p.id} onChange={() => setPicked(p.id)} />
-              <Figure id={p.id} />
+              <Figure name={p.name} />
               <span>{p.name}</span>
             </label>
           ))}
           {free.length > 0 && (
             <label className="name-choice">
               <input type="radio" name="who" checked={picked === 'new'} onChange={() => setPicked('new')} />
-              <Figure id="" status="no_reply" />
+              <Figure name="" status="no_reply" />
               <span>My name is not here</span>
             </label>
           )}
@@ -81,7 +81,7 @@ function PickName({ event, saved, refresh, done }: {
         <label>
           Your name
           <input
-            value={typed} required maxLength={40} pattern=".*\S.*" autoComplete="name"
+            name="name" value={typed} required maxLength={40} pattern=".*\S.*" autoComplete="name"
             onChange={(e) => setTyped(e.target.value)}
           />
         </label>
@@ -126,7 +126,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
   const [note, setNote] = useState(saved.notes?.[person.id] ?? '')
   // The note text that has been read. Saving waits until this matches the note.
   const [read, setRead] = useState(note.trim())
-  const [reading, setReading] = useState<{ message: string; hunger: boolean } | null>(null)
+  const [reading, setReading] = useState<{ message: string; hunger: boolean; failed?: boolean } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const panel = useRef<HTMLDivElement>(null)
@@ -161,7 +161,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
     } catch (err) {
       const status = statusOf(err)
       if (status === 403 || status === 409) return failed(err)
-      setReading({ message: 'We could not read this note. Set your choices by hand, then save.', hunger: false })
+      setReading({ message: 'We could not read this note. Set your choices by hand, then save.', hunger: false, failed: true })
       setRead(text)
     }
   }
@@ -214,7 +214,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
   return (
     <form onSubmit={submit} className="form" noValidate>
       <p className="as-person">
-        <Figure id={person.id} />
+        <Figure name={person.name} />
         <span>Answering as <b>{person.name}</b></span>
         <button type="button" className="text-link" onClick={switchName}>Not you?</button>
       </p>
@@ -239,7 +239,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
               {others.length > 12 && (
                 <label>
                   Find a name
-                  <input type="search" value={search} onChange={(e) => setSearch(e.target.value)} />
+                  <input type="search" name="search" value={search} onChange={(e) => setSearch(e.target.value)} />
                 </label>
               )}
               <div className="people-picks">
@@ -249,7 +249,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
                       type="checkbox" checked={needs.includes(p.id)}
                       onChange={(e) => setNeeds(e.target.checked ? [...needs, p.id] : needs.filter((x) => x !== p.id))}
                     />
-                    <Figure id={p.id} />
+                    <Figure name={p.name} />
                     <span>{p.name}{p.answer === 'no' && <small>Said no</small>}</span>
                   </label>
                 ))}
@@ -326,7 +326,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
             <label>
               <span>Anything else about food? <span className="soft">(optional)</span></span>
               <textarea
-                rows={2} maxLength={300} value={note} placeholder="Very hungry, no mutton please"
+                name="note" rows={2} maxLength={300} value={note} placeholder="Very hungry, no mutton please"
                 onChange={(e) => setNote(e.target.value)}
               />
             </label>
@@ -349,7 +349,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
                     </ul>
                   </>
                 ) : (
-                  <p>Nothing in your note matched this menu. You can still mark dishes above.</p>
+                  !reading.failed && <p>Nothing in your note matched this menu. You can still mark dishes above.</p>
                 )}
               </div>
             )}
@@ -380,7 +380,7 @@ export default function Answer({ id }: { id: string }) {
     <>
       <TopBar />
       <div className="band">
-        {event.is_sample && <p className="sample-tag">Sample event. People and prices are invented.</p>}
+        {event.is_sample && <p className="sample-tag">Sample event. All of it is invented.</p>}
         <PageTitle page={`Answer: ${event.title}`}>{titleOf(event)}</PageTitle>
         <p className="facts">
           {[whenText(event.when), event.place].filter(Boolean).join(', ')}

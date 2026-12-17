@@ -148,6 +148,8 @@ h1:focus, .reading:focus { outline: none; }
   position: fixed; inset: auto 0 0; z-index: 10; display: grid; gap: 8px; padding: 10px var(--gutter) max(12px, env(safe-area-inset-bottom));
   background: var(--beet); color: #fff;
 }
+.next-step[data-away=true] { visibility: hidden; transform: translateY(110%); }
+.next-step { transition: transform .35s ease-out, visibility .35s; }
 .next-step p { font-size: 1rem; line-height: 1.3; }
 .next-step .button { background: var(--haldi); border-color: var(--haldi); color: var(--beet); }
 .next-step .button:hover { background: #fff; }
@@ -334,7 +336,8 @@ small { display: block; font-size: .875rem; font-weight: 400; color: var(--beet-
   .stage-info { padding: 0; }
   .count { margin-top: 14px; flex-wrap: wrap; gap: 4px 14px; }
   .count-number { font-size: 17rem; }
-  .next-step { position: static; margin-top: 20px; padding: 18px; border-radius: 22px; }
+  .next-step[data-away=true] { transform: none; }
+  .next-step { transition: none; position: static; margin-top: 20px; padding: 18px; border-radius: 22px; }
   .stage-table { align-self: center; }
   .seats { padding: 0; }
   .seat { --figure: 84px; }

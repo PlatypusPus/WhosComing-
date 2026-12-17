@@ -52,6 +52,8 @@ export interface Scene {
   target: EventView
   /** Who is still on the way, as waves. */
   pending: string[][]
+  /** Who is at the table, in the order they sat down. */
+  seated: string[]
 }
 
 /** The new event, with everyone still on their way shown where they were. */
@@ -66,14 +68,27 @@ function hold(target: EventView, old: PersonView[], waves: string[][]): EventVie
   return { ...target, people, headcount: people.filter((p) => p.status === 'in').length }
 }
 
-export const still = (event: EventView): Scene => ({ view: event, target: event, pending: [] })
+function seat(view: EventView, seated: string[], wave: string[]): string[] {
+  const ids = new Set(view.people.filter((p) => p.status === 'in').map((p) => p.id))
+  return [...new Set([...seated, ...wave, ...ids])].filter((id) => ids.has(id))
+}
+
+export const still = (event: EventView): Scene => ({
+  view: event,
+  target: event,
+  pending: [],
+  seated: seat(event, arrivalWaves([], event.people).flat(), []),
+})
 
 export function receive(scene: Scene, target: EventView, animate: boolean): Scene {
-  const pending = animate ? arrivalWaves(scene.view.people, target.people) : []
-  return { view: hold(target, scene.view.people, pending), target, pending }
+  const waves = arrivalWaves(scene.view.people, target.people)
+  const pending = animate ? waves : []
+  const view = hold(target, scene.view.people, pending)
+  return { view, target, pending, seated: seat(view, scene.seated, waves.flat()) }
 }
 
 export function step(scene: Scene): Scene {
-  const pending = scene.pending.slice(1)
-  return { ...scene, pending, view: hold(scene.target, scene.view.people, pending) }
+  const [wave = [], ...pending] = scene.pending
+  const view = hold(scene.target, scene.view.people, pending)
+  return { ...scene, pending, view, seated: seat(view, scene.seated, wave) }
 }

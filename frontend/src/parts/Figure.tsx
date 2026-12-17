@@ -1,14 +1,14 @@
-// A small drawn guest. Looks come from the person's id, so they stay the same on every screen.
+// A small drawn guest. Looks come from the name, so a person looks the same on every screen.
 import type { Status } from '../types'
 
 const SKIN = ['#f0c297', '#dba471', '#c1854f', '#9c6236', '#7a4826']
 const CLOTH = ['#c4124f', '#1d5fa8', '#0c7d78', '#7a2a8c', '#e2571e', '#ffffff']
 const HAIR = ['#2a1218', '#3b1a14', '#1c1420', '#5c2a18']
 
-function hash(id: string) {
-  let h = 2166136261
-  for (const c of id) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
-  // Extra mixing, so short ids still differ in every group of bits.
+function hash(name: string) {
+  let h = 59291
+  for (const c of name) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  // Extra mixing, so short names still differ in every group of bits.
   h = Math.imul(h ^ (h >>> 15), 2246822507)
   h = Math.imul(h ^ (h >>> 13), 3266489909)
   return (h ^ (h >>> 16)) >>> 0
@@ -28,7 +28,7 @@ const FRONT = [
   <path key="swept" d="M18.5 24q-1-15 13.5-15t13.5 15q-5-8-13.5-8t-13.5 8z" />,
 ]
 
-export default function Figure({ id, status = 'in' }: { id: string; status?: Status }) {
+export default function Figure({ name, status = 'in' }: { name: string; status?: Status }) {
   if (status === 'no_reply')
     return (
       <svg className="figure" viewBox="0 0 64 64" aria-hidden="true">
@@ -43,7 +43,7 @@ export default function Figure({ id, status = 'in' }: { id: string; status?: Sta
         </g>
       </svg>
     )
-  const h = hash(id)
+  const h = hash(name)
   const pick = (from: string[], shift: number) => from[(h >>> shift) % from.length]
   const skin = pick(SKIN, 3)
   const hair = pick(HAIR, 7)

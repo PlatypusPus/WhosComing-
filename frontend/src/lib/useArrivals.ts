@@ -10,6 +10,8 @@ interface Shot {
   section: string
 }
 
+const NOBODY: string[] = []
+
 const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 function photograph(root: HTMLElement) {
@@ -114,5 +116,5 @@ export function useArrivals(id: string, event: EventView | null, root: RefObject
     shots.current = null
   }, [scene, root])
 
-  return { view: scene?.view ?? null, settled: !held && waiting === 0 }
+  return { view: scene?.view ?? null, seated: scene?.seated ?? NOBODY, settled: !held && waiting === 0 }
 }
