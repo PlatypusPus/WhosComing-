@@ -67,10 +67,10 @@ export default function Home() {
           <div>
             <h2>How it works</h2>
             <ol className="steps">
-              <li><b>Share one link.</b> Nobody needs an account.</li>
-              <li><b>People answer honestly.</b> Yes, no, or "I'm in if Asha comes".</li>
-              <li><b>One yes can fill the table.</b> Everyone who was waiting on it is in too.</li>
-              <li><b>Order what people like.</b> You get a fair order that fits your budget.</li>
+              <li><p><b>Share one link.</b> Nobody needs an account.</p></li>
+              <li><p><b>People answer honestly.</b> Yes, no, or "I'm in if Asha comes".</p></li>
+              <li><p><b>One yes can fill the table.</b> Everyone who was waiting on it is in too.</p></li>
+              <li><p><b>Order what people like.</b> You get a fair order that fits your budget.</p></li>
             </ol>
           </div>
         </section>

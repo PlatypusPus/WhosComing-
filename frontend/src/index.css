@@ -84,7 +84,7 @@ h1:focus, .reading:focus { outline: none; }
 /* The scalloped edge of a lunch awning, under every yellow band */
 .band, .stage, .hero { position: relative; }
 .band::after, .stage::after, .hero::after {
-  content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 12px; pointer-events: none;
+  content: ''; position: absolute; left: 0; right: 0; top: calc(100% - 1px); height: 11.5px; pointer-events: none;
   background: radial-gradient(circle at 12px 0, var(--haldi) 11.5px, transparent 12px) 0 0 / 24px 12px repeat-x;
 }
 
@@ -114,7 +114,7 @@ h1:focus, .reading:focus { outline: none; }
 .seat-figure { position: relative; z-index: 1; height: var(--figure); display: flex; justify-content: center; }
 .seat-figure .figure { width: var(--figure); height: var(--figure); transform-origin: 0 0; }
 .seat-table {
-  position: relative; z-index: 2; height: 30px; display: flex; justify-content: center;
+  position: relative; z-index: 2; height: 30px; margin-inline: -.5px; display: flex; justify-content: center;
   background: linear-gradient(var(--leaf) 13px, #63a94f 13px 15px, var(--leaf) 15px 25px, var(--leaf-deep) 25px);
 }
 .plate { width: min(64px, 82%); height: 22px; overflow: visible; }
@@ -164,7 +164,8 @@ h1:focus, .reading:focus { outline: none; }
 /* Forms */
 .form { display: grid; gap: 36px; }
 .form section, .form fieldset, .condition { display: grid; gap: 14px; }
-.form legend { margin-bottom: 14px; }
+.form legend { margin-bottom: 14px; padding: 0; }
+[role=alert]:empty { position: absolute; }
 .fields { display: grid; gap: 14px; }
 label { font-weight: 600; }
 label > input:not([type=radio], [type=checkbox]), label > textarea, label > select { margin-top: 4px; }
