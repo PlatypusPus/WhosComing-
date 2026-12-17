@@ -186,7 +186,7 @@ export default function Live({ id }: { id: string }) {
     if (!table.current) return
     const watcher = new ResizeObserver(([entry]) => {
       const width = entry.contentRect.width
-      setSeats(Math.max(3, Math.floor(width / (width < 560 ? 80 : 108))))
+      setSeats(Math.max(3, Math.floor(width / (width < 560 ? 80 : 140))))
     })
     watcher.observe(table.current)
     return () => watcher.disconnect()

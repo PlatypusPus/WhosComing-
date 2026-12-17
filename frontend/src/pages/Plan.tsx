@@ -196,8 +196,8 @@ export default function Plan({ id }: { id: string }) {
               <>
                 <h2>Ready to plan for {event.headcount}</h2>
                 <p>
-                  We look for an order within {rupees(event.budget_rupees * 100)} where everyone gets a full portion they can eat,
-                  and nobody is left with only food they do not like.
+                  We look for an order within {rupees(event.budget_rupees * 100)} where everyone gets enough food they can eat,
+                  and the dishes people like are shared as fairly as we can.
                 </p>
                 <ActionButton run={plan} busyText="Planning, this can take a few seconds">Plan the order</ActionButton>
               </>

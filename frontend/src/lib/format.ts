@@ -58,7 +58,7 @@ export function conditionSentence(names: string[], total: number): string {
 }
 
 export function likedText(share: number | null): string {
-  if (share === null) return 'No favourites on this menu'
+  if (share === null) return 'No favourites to go by'
   if (share >= 0.995) return 'All of it is food they like'
   if (share <= 0.005) return 'None of it is on their liked list'
   return `${Math.round(share * 100)}% is food they like`
