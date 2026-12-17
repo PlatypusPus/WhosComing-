@@ -1,0 +1,241 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Transform: AWS::Serverless-2016-10-31
+Description: Who's Coming? One HTTP API, one Lambda function, one DynamoDB table and one static website.
+
+# The website address and the allowed origin
+#
+# The API must allow the website's address, and the website must know the API's
+# address. To avoid a circular dependency, the links here go one way only:
+#   website app -> API
+# The API reads the address AWS gives the Amplify app. The website app knows
+# nothing about the API. scripts/deploy.py reads the API address from this
+# stack's outputs and builds it into the website files afterwards.
+# One stack, one deployment, no second pass.
+
+Parameters:
+  AllowedOrigin:
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^https?://[^/*]+$"
+    Description: Address allowed to call the API from a browser, without a final slash. Leave empty to use this stack's own website.
+  NotesMode:
+    Type: String
+    Default: fake
+    AllowedValues: [fake, bedrock]
+    Description: fake reads food notes by keyword. bedrock calls the AI model.
+  ModelId:
+    Type: String
+    Default: amazon.nova-lite-v1:0
+    AllowedValues:
+      - amazon.nova-lite-v1:0 # called directly in this region
+      - apac.amazon.nova-lite-v1:0 # inference profile, may run in another Asia Pacific region
+    Description: Nova Lite, directly or through its Asia Pacific inference profile.
+
+Conditions:
+  UseOwnWebsite: !Equals [!Ref AllowedOrigin, ""]
+  UseBedrock: !Equals [!Ref NotesMode, bedrock]
+  UseInferenceProfile: !Equals [!Ref ModelId, "apac.amazon.nova-lite-v1:0"]
+
+Resources:
+  # Storage
+
+  EventsTable:
+    Type: AWS::DynamoDB::Table
+    # Sample-size data that expires after 30 days, so removing the stack removes it.
+    # If an edit ever makes CloudFormation replace the table, the old one is kept.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: PK, AttributeType: S }
+        - { AttributeName: SK, AttributeType: S }
+      KeySchema:
+        - { AttributeName: PK, KeyType: HASH }
+        - { AttributeName: SK, KeyType: RANGE }
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+      # Encryption at rest is always on in DynamoDB. With no SSESpecification it
+      # uses a key owned by AWS, which is free. SSEEnabled would only switch to
+      # a key in this account, with a charge for each use.
+
+  # API
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: ../build/backend.zip # made by scripts/build_backend.py
+      Handler: app.main.handler
+      Runtime: python3.13
+      Architectures: [x86_64]
+      MemorySize: 1769 # the size at which Lambda gives one full processor, for the solver
+      Timeout: 20 # 5 s solver or 5 s model call plus a cold start, under API Gateway's 30 s
+      LoggingConfig:
+        LogGroup: !Ref FunctionLogs
+      Environment:
+        Variables:
+          STORE: dynamodb
+          TABLE_NAME: !Ref EventsTable
+          NOTES: !Ref NotesMode
+          MODEL_ID: !Ref ModelId
+          ALLOWED_ORIGIN: !If
+            - UseOwnWebsite
+            - !Sub "https://main.${WebsiteApp.DefaultDomain}"
+            - !Ref AllowedOrigin
+      Policies:
+        - Version: "2012-10-17"
+          Statement:
+            # A transaction needs the same permissions as its separate parts.
+            # ConditionCheckItem is the one part that is not also a normal call.
+            - Effect: Allow
+              Action:
+                - dynamodb:GetItem
+                - dynamodb:PutItem
+                - dynamodb:UpdateItem
+                - dynamodb:DeleteItem
+                - dynamodb:Query
+                - dynamodb:ConditionCheckItem
+              Resource: !GetAtt EventsTable.Arn
+      # One entry per call in docs/CONTRACT.md. A new call must be added here too.
+      # Listing them keeps other paths away from the function, lets API Gateway
+      # answer browser preflight checks, and gives the access log useful names.
+      Events:
+        Health: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /health } }
+        CreateEvent: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /events } }
+        GetEvent: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: "/events/{id}" } }
+        PatchEvent: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: PATCH, Path: "/events/{id}" } }
+        Join: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{id}/people" } }
+        SaveAnswer: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: PUT, Path: "/events/{id}/people/{pid}" } }
+        ReadNote: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{id}/people/{pid}/note" } }
+        PlanOrder: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{id}/order" } }
+        Demo: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /demo } }
+
+  # Permission for the one model, created only when NotesMode is bedrock.
+  # An inference profile needs two grants: the profile itself, and the model in
+  # every region the profile can send a request to. The condition means the model
+  # can be used in those regions only through this profile. The region list comes
+  # from GetInferenceProfile for this profile, and AWS says it never changes.
+  BedrockPolicy:
+    Type: AWS::IAM::Policy
+    Condition: UseBedrock
+    Properties:
+      PolicyName: InvokeOneModel
+      Roles: [!Ref ApiFunctionRole] # the role SAM creates for ApiFunction
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement: !If
+          - UseInferenceProfile
+          - - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ModelId}"
+            - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource:
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-southeast-2::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-southeast-1::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-1::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-2::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-northeast-3::foundation-model/amazon.nova-lite-v1:0"
+                - !Sub "arn:${AWS::Partition}:bedrock:ap-south-1::foundation-model/amazon.nova-lite-v1:0"
+              Condition:
+                ArnEquals:
+                  bedrock:InferenceProfileArn: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}:${AWS::AccountId}:inference-profile/${ModelId}"
+          - - Effect: Allow
+              Action: bedrock:InvokeModel
+              Resource: !Sub "arn:${AWS::Partition}:bedrock:${AWS::Region}::foundation-model/${ModelId}"
+
+  HttpApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      # API Gateway answers cross-origin checks, not FastAPI. It replies to
+      # preflight requests without starting the function, and it ignores any
+      # cross-origin headers the function returns, so they are never doubled.
+      # FastAPI may still add its own for local development.
+      CorsConfiguration:
+        AllowOrigins:
+          - !If
+            - UseOwnWebsite
+            - !Sub "https://main.${WebsiteApp.DefaultDomain}"
+            - !Ref AllowedOrigin
+        AllowMethods: [GET, POST, PUT, PATCH]
+        AllowHeaders: [content-type, x-organiser-token, x-edit-token]
+        MaxAge: 3600
+      # Requests a second for the whole API. 40 guests checking every 3 seconds
+      # make about 13. This also limits the bill if someone floods the API.
+      DefaultRouteSettings:
+        ThrottlingRateLimit: 20
+        ThrottlingBurstLimit: 50
+      # Anyone who has an event id can open that event. So log the route, such as
+      # "GET /events/{id}", and never the real path, the caller's address or headers.
+      AccessLogSettings:
+        DestinationArn: !GetAtt AccessLogs.Arn
+        Format: '{"requestId":"$context.requestId","time":"$context.requestTime","route":"$context.routeKey","status":"$context.status","ms":"$context.responseLatency"}'
+
+  # Logs
+
+  FunctionLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/lambda/${AWS::StackName}-api"
+      RetentionInDays: 7
+
+  AccessLogs:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Delete
+    Properties:
+      LogGroupName: !Sub "/aws/apigateway/${AWS::StackName}-access"
+      RetentionInDays: 7
+
+  # Website. No Git connection: scripts/deploy.py uploads the built files.
+
+  WebsiteApp:
+    Type: AWS::Amplify::App
+    Properties:
+      Name: !Ref AWS::StackName
+      Platform: WEB
+      # Single page app: any address that is not a file gets index.html.
+      CustomRules:
+        - Source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>'
+          Target: /index.html
+          Status: "200"
+      # no-referrer: page addresses hold the event id, so never send them to other sites.
+      # connect-src: names any API Gateway address in this region, not this exact
+      # API, because using the exact one would bring back the circular dependency.
+      CustomHeaders: !Sub |
+        customHeaders:
+          - pattern: '**/*'
+            headers:
+              - key: Strict-Transport-Security
+                value: max-age=31536000
+              - key: X-Content-Type-Options
+                value: nosniff
+              - key: X-Frame-Options
+                value: DENY
+              - key: Referrer-Policy
+                value: no-referrer
+              - key: Content-Security-Policy
+                value: "default-src 'self'; connect-src 'self' https://*.execute-api.${AWS::Region}.amazonaws.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+
+  WebsiteBranch:
+    Type: AWS::Amplify::Branch
+    Properties:
+      AppId: !GetAtt WebsiteApp.AppId
+      BranchName: main # also the first part of the website address
+      Stage: PRODUCTION
+      EnableAutoBuild: false
+
+Outputs:
+  ApiUrl:
+    Value: !GetAtt HttpApi.ApiEndpoint
+  WebsiteUrl:
+    Value: !Sub "https://main.${WebsiteApp.DefaultDomain}"
+  TableName:
+    Value: !Ref EventsTable
+  FunctionName:
+    Value: !Ref ApiFunction
+  AmplifyAppId:
+    Value: !GetAtt WebsiteApp.AppId

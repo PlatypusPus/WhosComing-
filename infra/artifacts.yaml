@@ -1,0 +1,29 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Who's Coming? Private bucket that holds backend packages while they are deployed.
+
+# A separate small stack, because the bucket must exist before the main stack can use it.
+
+Resources:
+  Artifacts:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Delete # scripts/destroy.py empties it first
+    UpdateReplacePolicy: Delete
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      LifecycleConfiguration:
+        Rules:
+          # Lambda keeps its own copy of the code. Old packages only matter if a
+          # deployment fails and CloudFormation goes back to the previous one.
+          - Id: ExpireOldPackages
+            Status: Enabled
+            ExpirationInDays: 30
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 1
+
+Outputs:
+  BucketName:
+    Value: !Ref Artifacts
