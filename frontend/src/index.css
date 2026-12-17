@@ -459,3 +459,44 @@ small { display: block; font-size: .875rem; font-weight: 400; color: var(--beet-
 @media (forced-colors: active) {
   .big-choice:has(:checked), .choice:has(:checked), .person-pick:has(:checked), .name-choice:has(:checked), .toggle[aria-pressed=true] { outline: 3px solid Highlight; }
 }
+
+/* Motion. All of it is switched off by the reduced-motion rule above. */
+@keyframes rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes slide-on { from { opacity: 0; transform: translateX(36px); } }
+@keyframes slide-back { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes pop { 50% { transform: scale(1.12); } }
+
+main.page { animation: rise .45s cubic-bezier(.2, .8, .3, 1); }
+.step-body { display: grid; gap: 36px; animation: slide-on .38s cubic-bezier(.2, .8, .3, 1); }
+.step-body[data-dir=back] { animation-name: slide-back; }
+.form section > * { animation: rise .4s cubic-bezier(.2, .8, .3, 1) backwards; }
+.form section > :nth-child(2) { animation-delay: 50ms; }
+.form section > :nth-child(3) { animation-delay: 100ms; }
+.form section > :nth-child(n+4) { animation-delay: 150ms; }
+
+.button, .pill, .chip, .progress button::before {
+  transition: background-color .2s, border-color .2s, color .2s, transform .15s cubic-bezier(.3, 1.6, .5, 1), box-shadow .2s;
+}
+.button:hover:not(:disabled, [aria-disabled=true]) { transform: translateY(-2px); box-shadow: 0 6px 0 -2px rgb(74 13 43 / .18); }
+.button:active:not(:disabled), .pill:active, .chip:active { transform: scale(.96); box-shadow: none; }
+.pill[aria-pressed=true] { animation: pop .3s cubic-bezier(.3, 1.6, .5, 1); }
+.chips li { animation: rise .3s cubic-bezier(.3, 1.4, .5, 1); }
+
+.progress { position: relative; }
+.progress::before, .progress::after {
+  content: ''; position: absolute; top: 14px; left: 10%; right: 10%; height: 4px; border-radius: 2px; background: var(--rose-deep);
+}
+.progress::after { background: var(--leaf); transform-origin: left; transform: scaleX(var(--done, 0)); transition: transform .5s cubic-bezier(.2, .8, .3, 1); }
+.progress li { position: relative; z-index: 1; }
+.progress [aria-current]::before { animation: pop .35s cubic-bezier(.3, 1.6, .5, 1); }
+
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: .25s; }
+
+/* The plan arrives like a bill being written: one line, then the next. */
+@keyframes write-in { from { opacity: 0; transform: translateX(-12px); } }
+.bill-lines li, .shares li { animation: write-in .35s cubic-bezier(.2, .8, .3, 1) backwards; }
+.bill-lines li:nth-child(2), .shares li:nth-child(2) { animation-delay: 70ms; }
+.bill-lines li:nth-child(3), .shares li:nth-child(3) { animation-delay: 140ms; }
+.bill-lines li:nth-child(4), .shares li:nth-child(4) { animation-delay: 210ms; }
+.bill-lines li:nth-child(n+5), .shares li:nth-child(n+5) { animation-delay: 280ms; }
+.bill-total { animation: pop .45s .35s cubic-bezier(.3, 1.6, .5, 1) backwards; transform-origin: left; }

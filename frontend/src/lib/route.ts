@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react'
+import { flushSync } from 'react-dom'
 
 const MOVED = 'whos-coming-moved'
 
@@ -24,8 +25,13 @@ export const markMoved = () => {
 export function go(path: string) {
   moved = true
   window.history.pushState(null, '', path)
-  window.scrollTo(0, 0)
-  window.dispatchEvent(new Event(MOVED))
+  const swap = () => {
+    window.scrollTo(0, 0)
+    flushSync(() => window.dispatchEvent(new Event(MOVED)))
+  }
+  // A short cross-fade between pages where the browser supports it. Others just swap.
+  if (document.startViewTransition && !matchMedia('(prefers-reduced-motion: reduce)').matches) document.startViewTransition(swap)
+  else swap()
 }
 
 export const eventPath = (id: string, page = '') => `/e/${encodeURIComponent(id)}${page && `/${page}`}`

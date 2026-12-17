@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ClipboardEvent, type CSSProperties, type FormEvent } from 'react'
 import { api, messageOf } from '../api'
 import { today } from '../lib/calendar'
 import { clearDraft, useDraft } from '../lib/draft'
@@ -82,6 +82,7 @@ export default function Create() {
 
 function Steps({ startAgain }: { startAgain: () => void }) {
   const [step, setStep] = useDraft('step', 0)
+  const [dir, setDir] = useState<'on' | 'back'>('on')
   const [reached, setReached] = useDraft('reached', 0)
   const [made, setMade] = useState<ReadyProps | null>(null)
   const [title, setTitle] = useDraft('title', '')
@@ -102,11 +103,15 @@ function Steps({ startAgain }: { startAgain: () => void }) {
 
   // Each step is a place in the browser's history, so the phone's back button goes back one step.
   useEffect(() => {
-    const back = (e: PopStateEvent) => setStep(Math.min(Number(e.state?.step) || 0, STEPS.length - 1))
+    const back = (e: PopStateEvent) => {
+      setDir('back')
+      setStep(Math.min(Number(e.state?.step) || 0, STEPS.length - 1))
+    }
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
   }, [setStep])
   const goTo = (next: number) => {
+    setDir(next < step ? 'back' : 'on')
     window.history.pushState({ step: next }, '')
     setError('')
     setStep(next)
@@ -175,7 +180,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
       </div>
       <main className="page create">
         <nav aria-label="Steps">
-          <ol className="progress">
+          <ol className="progress" style={{ '--done': reached / (STEPS.length - 1) } as CSSProperties}>
             {STEPS.map(([name], i) => (
               <li key={name}>
                 <button type="button" disabled={i > reached} data-done={i < reached} aria-current={i === step ? 'step' : undefined} onClick={() => i !== step && goTo(i)}>
@@ -186,6 +191,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
           </ol>
         </nav>
         <form onSubmit={submit} className="form">
+          <div key={step} className="step-body" data-dir={dir}>
           {step === 0 && (
             <>
               <section>
@@ -279,6 +285,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
             </section>
           )}
 
+          </div>
           <ErrorNote>{error}</ErrorNote>
           <div className="step-buttons">
             {step > 0 && <button type="button" className="button quiet" onClick={() => goTo(step - 1)}>Back</button>}
