@@ -1,4 +1,4 @@
-"""Defects found by the independent review. Each test fails until its defect is fixed."""
+"""Defects found by the independent review. Each one failed before its fix."""
 
 import pytest
 from fastapi.testclient import TestClient

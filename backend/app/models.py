@@ -1,5 +1,6 @@
 """Shared data shapes. docs/CONTRACT.md explains how the calls use them."""
 
+import unicodedata
 from typing import Annotated, Literal
 
 from pydantic import (
@@ -20,7 +21,37 @@ Diet = Literal["nonveg", "veg", "jain"]
 Hunger = Literal["small", "normal", "large"]
 Status = Literal["in", "waiting", "out", "no_reply"]
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+# Letters that show as nothing, on top of the invisible ones Unicode puts in class Cf.
+BLANK_LETTERS = "\u115f\u1160\u2800\ufe0e\ufe0f"
+
+
+def name_key(name: str) -> str:
+    """Names with the same key look the same: only capitals, spaces or hidden characters differ.
+
+    Only for comparing. The name itself keeps its joiners, which Indian scripts and emoji need.
+    """
+    words = unicodedata.normalize("NFKC", name).split()
+    seen = [
+        "".join(c for c in w if unicodedata.category(c) != "Cf" and c not in BLANK_LETTERS)
+        for w in words
+    ]
+    return " ".join(w for w in seen if w).casefold()
+
+
+def visible(name: str) -> str:
+    if not name_key(name):
+        raise ValueError("Please type a name that people can see")
+    return name
+
+
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=40),
+    AfterValidator(visible),
+]
+Tax = Annotated[float, Field(ge=0, le=50), AfterValidator(lambda tax: round(tax, 3))]
+# Made by the guest's browser. At least 43 characters, which is 256 random bits.
+NewToken = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{43,64}$")]
 ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
 Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_NOTE)]
 Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
@@ -29,11 +60,6 @@ DishIds = Annotated[list[Id], Field(max_length=MAX_DISHES)]
 
 class Strict(BaseModel):
     model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
-
-
-def name_key(name: str) -> str:
-    """Two names are the same if only capitals or spaces differ."""
-    return " ".join(name.split()).casefold()
 
 
 # Stored records
@@ -144,7 +170,7 @@ class EventIn(Strict):
     note: Note = ""
     names: Names = []
     budget_rupees: int = Field(ge=0, le=1_000_000)
-    tax_percent: float = Field(default=5, ge=0, le=50)
+    tax_percent: Tax = 5
     fee_rupees: int = Field(default=0, ge=0, le=100_000)
     menu: Menu = []
 
@@ -153,18 +179,24 @@ class EventPatch(Strict):
     """Every field is optional. Only the fields sent are changed."""
 
     budget_rupees: int | None = Field(default=None, ge=0, le=1_000_000)
-    tax_percent: float | None = Field(default=None, ge=0, le=50)
+    tax_percent: Tax | None = None
     fee_rupees: int | None = Field(default=None, ge=0, le=100_000)
     menu: Menu | None = None
     locked: bool | None = None
     plan_confirmed: Literal[True] | None = None
+    free_person: Id | None = None  # lets someone pick this name again, for a guest who lost access
 
 
 class PersonJoin(Strict):
-    """Claim an expected name by id, or add a new name. Exactly one."""
+    """Claim an expected name by id, or add a new name. Exactly one.
+
+    The browser makes the edit token and keeps it before sending. If the reply is lost, it
+    sends the same token again and gets the same answer, instead of "already picked".
+    """
 
     person_id: Id | None = None
     name: Name | None = None
+    edit_token: NewToken | None = None
 
     @model_validator(mode="after")
     def exactly_one(self):

@@ -426,7 +426,7 @@ def _explain(lowest: float | None, finished: bool, fairness_done: bool) -> str:
         )
     if not finished:
         return (
-            "This plan shares the liked food as well as the budget allows, but time ran out, "
+            "This plan shares the liked food as fairly as possible, but time ran out, "
             "so it may not have the lowest leftovers or cost."
         )
     if lowest is None:
@@ -435,10 +435,10 @@ def _explain(lowest: float | None, finished: bool, fairness_done: bool) -> str:
         return "Everyone with a liked dish they can eat gets only food they like."
     if lowest == 0:
         return (
-            "No plan within this budget gives everyone some food they like, "
+            "No possible order gives everyone some food they like, "
             "so this one gives the most liked food overall."
         )
     return (
         f"Everyone with a liked dish they can eat gets at least {int(lowest * 100)}% of their "
-        "food from dishes they like, the best this budget allows."
+        "food from dishes they like. No possible order does better."
     )

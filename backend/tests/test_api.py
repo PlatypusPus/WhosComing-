@@ -289,6 +289,37 @@ def test_join_errors(client):
     check_error(party.join(name="   "), 422, "name")
 
 
+
+def test_joining_again_with_the_same_token_works(client):
+    """The first reply can be lost on the way. Nobody else can use the name meanwhile."""
+    party = Party(client)
+    ravi = party.person("Ravi")["id"]
+    for who in ({"person_id": ravi}, {"name": "Zoya"}):
+        mine = who | {"edit_token": "a" * 43}
+        first = party.join(**mine)
+        again = party.join(**mine)
+        assert first.status_code == again.status_code == 201
+        assert first.json() == again.json()
+        assert party.answer(again.json()).status_code == 200
+        check_error(party.join(**who, edit_token="b" * 43), 409, "already")
+    assert len(party.get()["people"]) == 3
+    check_error(party.join(name="New", edit_token="short"), 422, "edit token")
+
+
+def test_organiser_can_free_a_name(client):
+    party = Party(client)
+    asha = party.claim("Asha")
+    party.answer(asha)
+    assert party.patch(free_person="nobody").status_code == 404
+    url, body = party.url, {"free_person": asha["person_id"]}
+    wrong = client.patch(url, json=body, headers={"X-Organiser-Token": "wrong"})
+    check_error(wrong, 403, "permission")
+    freed = party.patch(**body).json()["people"][0]
+    assert (freed["claimed"], freed["answer"]) == (False, "yes")
+    assert party.answer(asha).status_code == 403
+    assert party.answer(party.claim("Asha"), answer="no").status_code == 200
+
+
 def test_event_is_full_at_forty(client):
     party = Party(client, names=[f"Guest {number}" for number in range(39)])
     assert party.join(name="Number forty").status_code == 201

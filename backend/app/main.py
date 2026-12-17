@@ -315,7 +315,7 @@ def get_event(event_id: str) -> EventView:
 
 @app.patch("/events/{event_id}")
 def patch_event(event_id: str, body: EventPatch, token: OrganiserToken = "") -> EventView:
-    def change(snapshot: Snapshot) -> None:
+    def change(snapshot: Snapshot) -> Person | None:
         event = snapshot.event
         check_token(token, event.organiser_token_hash)
         for field in ("budget_rupees", "tax_percent", "fee_rupees", "menu"):
@@ -329,30 +329,51 @@ def patch_event(event_id: str, body: EventPatch, token: OrganiserToken = "") -> 
             event.locked = body.locked
         if body.plan_confirmed:
             confirm_plan(snapshot)
+        if body.free_person is None:
+            return None
+        person = find_person(snapshot, body.free_person)
+        person.edit_token_hash = None  # the answer stays, so nobody else is affected
+        return person
 
     return view(update(event_id, change))
 
 
 @app.post("/events/{event_id}/people", status_code=201)
 def join(event_id: str, body: PersonJoin) -> Joined:
-    token = new_token()
-    added = new_person(body.name) if body.name else None
+    token = body.edit_token or new_token()
+    person = None
 
     def change(snapshot: Snapshot) -> Person:
-        must_be_unlocked(snapshot.event)
-        if added:
-            if name_key(added.name) in {name_key(p.name) for p in snapshot.people.values()}:
-                raise HTTPException(409, "That name is already on the list")
-            if len(snapshot.people) >= MAX_PEOPLE:
-                raise HTTPException(409, f"This event is full. The limit is {MAX_PEOPLE} people.")
-        person = added or find_person(snapshot, body.person_id)
-        if person is not added and person.edit_token_hash:
-            raise HTTPException(409, "Someone has already picked that name")
-        person.edit_token_hash = hash_token(token)
+        nonlocal person
+        person = claim_or_add(snapshot, body, hash_token(token))
         return person
 
     update(event_id, change)
-    return Joined(person_id=added.id if added else body.person_id, edit_token=token)
+    return Joined(person_id=person.id, edit_token=token)
+
+
+def claim_or_add(snapshot: Snapshot, body: PersonJoin, token_hash: str) -> Person:
+    if body.name:
+        key = name_key(body.name)
+        person = next((p for p in snapshot.people.values() if name_key(p.name) == key), None)
+    else:
+        person = find_person(snapshot, body.person_id)
+
+    saved_hash = person.edit_token_hash if person else None
+    if saved_hash and hmac.compare_digest(saved_hash, token_hash):
+        return person  # the same browser is trying again, because it never got our reply
+
+    must_be_unlocked(snapshot.event)
+    if body.name and person:
+        raise HTTPException(409, "That name is already on the list")
+    if saved_hash:
+        raise HTTPException(409, "Someone has already picked that name")
+    if person is None:
+        if len(snapshot.people) >= MAX_PEOPLE:
+            raise HTTPException(409, f"This event is full. The limit is {MAX_PEOPLE} people.")
+        person = new_person(body.name)
+    person.edit_token_hash = token_hash
+    return person
 
 
 @app.put("/events/{event_id}/people/{person_id}")

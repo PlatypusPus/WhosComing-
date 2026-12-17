@@ -223,7 +223,7 @@ def test_reason_does_not_promise_liked_food_when_someone_gets_none():
     plan = plan_order(menu, guests, 100, 5, 0)
     check_rules(plan, menu, guests, 100)
     assert plan.lowest_liked_share == 0
-    assert plan.reason.startswith("No plan within this budget gives everyone")
+    assert plan.reason.startswith("No possible order gives everyone")
 
 
 # Random cases with a fixed seed
