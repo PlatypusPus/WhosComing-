@@ -47,7 +47,7 @@ function PickName({ event, saved, refresh, done }: {
     } catch (err) {
       setError(
         statusOf(err) === 409
-          ? `${messageOf(err)} The list below is up to date now.`
+          ? `${messageOf(err)} ${adding ? 'If you are someone else, add an initial or a last name.' : 'The list below is up to date now.'}`
           : messageOf(err),
       )
       refresh()
