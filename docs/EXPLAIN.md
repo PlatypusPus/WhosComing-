@@ -42,6 +42,8 @@ One DynamoDB table. All items for an event share the key `EVENT#<id>`. One item,
 
 **No accounts.** The event id is 128 random bits, so it cannot be guessed. The organiser and each guest get a secret token kept in their browser. The table stores only a hash of it, so reading the table does not reveal any token.
 
+**A reply that gets lost.** A phone can send "I am Asha" and lose connection before the reply. The phone makes and keeps its secret token before sending, so it can safely send the same request again and get the same answer. If a guest changes browser, the organiser can free their name.
+
 ## 4. What each AWS service does (`infra/template.yaml`)
 
 | Service | Job |

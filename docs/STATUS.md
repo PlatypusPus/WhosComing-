@@ -25,9 +25,9 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 | 0 Foundation | Done. Backend health check answers, website shows sample data |
 | 1 Parallel build | Done. Agents A to E merged. 301 backend tests and 19 website tests pass |
 | 2 Join up | Done. Browser test passes with an organiser and two guests in separate sessions, plus the sample event. Screenshots checked at 360 and 1280 pixels |
-| 3 Independent review | In progress. Stop before deploying |
-| 4 Deploy | Needs Shovn's approval |
-| 5 Submission pack | Not started |
+| 3 Independent review | Done. 12 defects found (1 high, 4 medium, 7 low), all fixed. 314 backend, 20 website and 10 browser tests pass |
+| 4 Deploy | Waiting for Shovn to approve. Resource list and cost: `infra/README.md` |
+| 5 Submission pack | README draft and `docs/EXPLAIN.md` written. Still needed: live link, licence, writeup, video script |
 
 ## Blocked
 - Bedrock model calls (see note). Not blocking the build.
@@ -37,5 +37,15 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 - Website, from `frontend/`: `npm ci`, then `npm run dev`, `npm test`, `npm run build`
 - Browser test, from `frontend/`: `npx playwright install chromium` once, then `npm run e2e`. It starts both servers. Screenshots go to `frontend/test-results/screens/`
 
+## Open decisions for Shovn
+- Approve the first deployment.
+- Licence for the public repository.
+- Guest drawings: skin tone and hair come from the name, so real guests get arbitrary looks. Keep, or switch to neutral characters before filming.
+
+## Known and left alone
+- If a second tab edits the menu and plans again, the first tab could confirm that newer plan within about 3 seconds without showing it first.
+- Keyword notes misread some phrases, such as "no problem with egg". The guest checks the result before saving.
+- Not tested yet: real AWS, real iPhones, Safari, screen readers. Solver speed on Lambda is not measured.
+
 ## Next command
-- Finish Phase 3: fix what the independent review finds, with a test for each. Then show Shovn the resource list and stop.
+- After approval: `AWS_CLI=<full path to aws.exe> python scripts/deploy.py --yes`. Then repeat the browser test with `SITE_URL=<website address> npm run e2e -- flow` from `frontend/`, and test on two real phones.

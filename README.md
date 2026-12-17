@@ -80,7 +80,7 @@ npm run e2e                             # stop the two servers above first
 ## Limits
 
 - An event holds up to 40 people and 40 dishes, and is kept for 30 days.
-- Only the browser that created an event can organise it, and a guest can change an answer only from the browser they used.
+- Only the browser that created an event can organise it, and a guest can change an answer only from the browser they used. If a guest changes phone or browser, the organiser can free their name so they can pick it again.
 - Pages check for changes every 3 seconds, so updates are not instant.
 - A very large event can reach the 5-second planning limit. The plan is still valid, and the app says it may not be the best one.
 - The app does not handle allergies. Tell the restaurant directly.

@@ -43,7 +43,10 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 10. `NoteIn.diet` is optional. The website sends the diet on the form, so a vegetarian who has not saved yet is never offered chicken.
 11. Planning again after confirming returns 409 until the organiser unlocks the event.
 12. The host is not added to the people list automatically.
-13. Always show `OrderPlan.reason`. A plan can be `no_dish` with nobody listed in `people_without_dish`, when 20 of each dish is still not enough food. A plan can be `ok` with a reason saying time ran out, so it may not be the fairest or cheapest.
+13. The website makes the edit token and sends it as `PersonJoin.edit_token`. It keeps the token before sending. If the reply is lost, sending the same request again returns the same answer instead of 409. Without the field, the API makes a token.
+14. `PATCH {"free_person": id}` lets someone pick that name again, for a guest who changed phone or browser. The answer stays. The old token stops working.
+15. Names are compared without capitals, extra spaces or hidden characters. A name that shows as nothing is 422.
+16. Always show `OrderPlan.reason`. A plan can be `no_dish` with nobody listed in `people_without_dish`, when 20 of each dish is still not enough food. A plan can be `ok` with a reason saying time ran out, so it may not be the fairest or cheapest.
 
 ## Backend settings (environment variables)
 
