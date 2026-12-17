@@ -24,8 +24,8 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 | --- | --- |
 | 0 Foundation | Done. Backend health check answers, website shows sample data |
 | 1 Parallel build | Done. Agents A to E merged. 301 backend tests and 19 website tests pass |
-| 2 Join up | In progress. Real calls in place. Writing the automated browser test |
-| 3 Independent review | Not started. Stop before deploying |
+| 2 Join up | Done. Browser test passes with an organiser and two guests in separate sessions, plus the sample event. Screenshots checked at 360 and 1280 pixels |
+| 3 Independent review | In progress. Stop before deploying |
 | 4 Deploy | Needs Shovn's approval |
 | 5 Submission pack | Not started |
 
@@ -35,6 +35,7 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 ## Run locally
 - Backend, from `backend/`: `uv venv --python 3.13 .venv`, `uv pip install --python .venv -r requirements-dev.txt`, then `.venv/Scripts/python -m pytest` or `.venv/Scripts/python -m uvicorn app.main:app --port 8000`
 - Website, from `frontend/`: `npm ci`, then `npm run dev`, `npm test`, `npm run build`
+- Browser test, from `frontend/`: `npx playwright install chromium` once, then `npm run e2e`. It starts both servers. Screenshots go to `frontend/test-results/screens/`
 
 ## Next command
-- Finish Phase 2: browser test with two separate guests, screenshots at 360 and 1280 pixels. Then Phase 3.
+- Finish Phase 3: fix what the independent review finds, with a test for each. Then show Shovn the resource list and stop.
