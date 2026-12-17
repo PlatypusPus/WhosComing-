@@ -101,32 +101,32 @@ export default function Create() {
             <div className="fields">
               <label>
                 What is it?
-                <input value={title} required maxLength={80} pattern=".*\S.*" placeholder="Sunday lunch" onChange={(e) => setTitle(e.target.value)} />
+                <input name="title" value={title} required maxLength={80} pattern=".*\S.*" placeholder="Sunday lunch" onChange={(e) => setTitle(e.target.value)} />
               </label>
               <label>
                 Date and time
-                <input type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} />
+                <input name="when" type="datetime-local" required value={when} onChange={(e) => setWhen(e.target.value)} />
               </label>
               <label>
                 Place
-                <input value={place} required maxLength={80} pattern=".*\S.*" onChange={(e) => setPlace(e.target.value)} />
+                <input name="place" value={place} required maxLength={80} pattern=".*\S.*" onChange={(e) => setPlace(e.target.value)} />
               </label>
               <label>
                 Who is hosting?
-                <input value={host} required maxLength={40} pattern=".*\S.*" autoComplete="name" onChange={(e) => setHost(e.target.value)} />
+                <input name="host" value={host} required maxLength={40} pattern=".*\S.*" autoComplete="name" onChange={(e) => setHost(e.target.value)} />
               </label>
             </div>
             <label className="check">
-              <input type="checkbox" checked={treating} onChange={(e) => setTreating(e.target.checked)} />
+              <input type="checkbox" name="treating" checked={treating} onChange={(e) => setTreating(e.target.checked)} />
               {hostName || 'The host'} is treating everyone
             </label>
             <label className="check">
-              <input type="checkbox" checked={eating} onChange={(e) => setEating(e.target.checked)} />
+              <input type="checkbox" name="eating" checked={eating} onChange={(e) => setEating(e.target.checked)} />
               {hostName || 'The host'} is eating too, so add them to the list
             </label>
             <label>
               <span>Message for guests <span className="soft">(optional)</span></span>
-              <textarea rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
+              <textarea name="note" rows={2} maxLength={300} value={note} onChange={(e) => setNote(e.target.value)} />
             </label>
           </section>
 

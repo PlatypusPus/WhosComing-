@@ -64,18 +64,18 @@ export default function MenuEditor({ rows, onChange }: { rows: DishDraft[]; onCh
             <li key={row.id} className="dish-row">
               <label className="dish-name">
                 Dish
-                <input value={row.name} maxLength={40} required={needed} onChange={(e) => edit(row.id, { name: e.target.value })} />
+                <input name="dish" value={row.name} maxLength={40} required={needed} onChange={(e) => edit(row.id, { name: e.target.value })} />
               </label>
               <label>
                 Price, ₹
                 <input
-                  type="number" inputMode="numeric" min={0} max={100000} step={1} required={needed}
+                  name="price" type="number" inputMode="numeric" min={0} max={100000} step={1} required={needed}
                   value={row.price} onChange={(e) => edit(row.id, { price: e.target.value })}
                 />
               </label>
               <label>
                 People fed
-                <select value={row.quarters} onChange={(e) => edit(row.id, { quarters: Number(e.target.value) })}>
+                <select name="feeds" value={row.quarters} onChange={(e) => edit(row.id, { quarters: Number(e.target.value) })}>
                   {(SIZES.includes(row.quarters) ? SIZES : [...SIZES, row.quarters].sort((a, b) => a - b)).map((q) => (
                     <option key={q} value={q}>{quantity(q)}</option>
                   ))}
@@ -83,7 +83,7 @@ export default function MenuEditor({ rows, onChange }: { rows: DishDraft[]; onCh
               </label>
               <label>
                 Diet
-                <select value={row.diet} required={needed} onChange={(e) => edit(row.id, { diet: e.target.value as Diet })}>
+                <select name="diet" value={row.diet} required={needed} onChange={(e) => edit(row.id, { diet: e.target.value as Diet })}>
                   <option value="" disabled>Choose</option>
                   <option value="veg">Veg</option>
                   <option value="nonveg">Non-veg</option>

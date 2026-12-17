@@ -158,7 +158,7 @@ h1:focus, .reading:focus { outline: none; }
 
 .groups { display: grid; gap: 28px; padding-bottom: 28px; }
 .group h2 { margin-bottom: 8px; }
-.guest { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; }
+.guest { position: relative; display: flex; align-items: center; gap: 12px; min-height: 60px; padding-block: 5px; }
 .guest .figure { transform-origin: 0 0; }
 .guest .words { display: grid; line-height: 1.25; min-width: 0; }
 .organiser { display: grid; gap: 14px; padding-top: 24px; border-top: 2px dashed var(--line); }
@@ -299,7 +299,7 @@ small { display: block; font-size: .875rem; font-weight: 400; color: var(--beet-
   content: ''; position: absolute; inset: auto 0 -8px; height: 9px;
   background: linear-gradient(135deg, #fff 6px, transparent 6px) 0 0 / 14px 9px repeat-x, linear-gradient(-135deg, #fff 6px, transparent 6px) 0 0 / 14px 9px repeat-x;
 }
-.bill-lines li { display: grid; grid-template-columns: 2.5rem 1fr auto; align-items: center; min-height: 48px; font-weight: 600; line-height: 1.2; }
+.bill-lines li { display: grid; grid-template-columns: 2.5rem 1fr auto; column-gap: 8px; align-items: center; min-height: 48px; font-weight: 600; line-height: 1.2; }
 .bill-count { font: 400 1.875rem/1 var(--display); color: var(--rani); }
 .bill-name i { display: inline-block; width: 12px; height: 12px; margin-right: 8px; border-radius: 50%; }
 .bill-sums { padding-top: 12px; border-top: 2px dashed var(--line); }
@@ -312,7 +312,7 @@ small { display: block; font-size: .875rem; font-weight: 400; color: var(--beet-
 .plan-actions { display: grid; gap: 14px; margin-top: 32px; }
 .trouble { display: grid; gap: 14px; justify-items: start; }
 .trouble h2 { font: 400 1.75rem/1.1 var(--display); }
-.figure-money { display: block; font: 400 4rem/1 var(--display); color: var(--rani); }
+.figure-money { font: 400 4rem/1 var(--display); color: var(--rani); }
 
 @media (min-width: 600px) {
   :root { --gutter: 28px; }

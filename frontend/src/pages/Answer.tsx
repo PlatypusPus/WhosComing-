@@ -246,7 +246,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
                 {filtered.map((p) => (
                   <label key={p.id} className="person-pick">
                     <input
-                      type="checkbox" checked={needs.includes(p.id)}
+                      type="checkbox" name="needs" checked={needs.includes(p.id)}
                       onChange={(e) => setNeeds(e.target.checked ? [...needs, p.id] : needs.filter((x) => x !== p.id))}
                     />
                     <Figure name={p.name} />

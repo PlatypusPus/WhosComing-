@@ -10,21 +10,21 @@ export default function MoneyFields({ value, onChange }: { value: Money; onChang
       <label>
         Food budget, ₹
         <input
-          type="number" inputMode="numeric" min={0} max={1000000} step={1} required value={value.budget}
+          name="budget" type="number" inputMode="numeric" min={0} max={1000000} step={1} required value={value.budget}
           onChange={(e) => onChange({ ...value, budget: e.target.value })}
         />
       </label>
       <label>
         Tax, %
         <input
-          type="number" inputMode="decimal" min={0} max={50} step="any" required value={value.tax}
+          name="tax" type="number" inputMode="decimal" min={0} max={50} step="any" required value={value.tax}
           onChange={(e) => onChange({ ...value, tax: e.target.value })}
         />
       </label>
       <label>
         Delivery fee, ₹
         <input
-          type="number" inputMode="numeric" min={0} max={100000} step={1} required value={value.fee}
+          name="fee" type="number" inputMode="numeric" min={0} max={100000} step={1} required value={value.fee}
           onChange={(e) => onChange({ ...value, fee: e.target.value })}
         />
       </label>

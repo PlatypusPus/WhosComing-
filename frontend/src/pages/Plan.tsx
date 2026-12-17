@@ -89,18 +89,16 @@ function Trouble({ plan, event }: { plan: OrderPlan; event: EventView }) {
   return (
     <section className="trouble">
       <h2>{title}</h2>
-      <p>{plan.reason}</p>
       {plan.status === 'over_budget' && plan.minimum_paise !== null && (
-        <p>
-          The least this group can cost
-          <b className="figure-money">{rupees(plan.minimum_paise)}</b>
-          Your budget is {rupees(event.budget_rupees * 100)}.
-        </p>
+        <p className="figure-money" aria-hidden="true">{rupees(plan.minimum_paise)}</p>
       )}
+      <p>{plan.reason}</p>
       <p>{advice}</p>
-      <Link to={eventPath(event.id)} className="button quiet">
-        {plan.status === 'over_budget' || plan.status === 'no_dish' ? 'Go back and edit the menu or budget' : 'Go back to the event'}
-      </Link>
+      {plan.status === 'over_budget' || plan.status === 'no_dish' ? (
+        <Link to={`${eventPath(event.id)}#edit`} className="button">Edit menu and budget</Link>
+      ) : (
+        plan.status === 'nobody' && <Link to={eventPath(event.id)} className="button">Go back to the event</Link>
+      )}
     </section>
   )
 }
@@ -189,7 +187,9 @@ export default function Plan({ id }: { id: string }) {
                   <>
                     <h2>{event.headcount === 0 ? 'Nobody is in yet' : 'The menu is empty'}</h2>
                     <p>{event.headcount === 0 ? 'Come back when at least one person is in.' : 'Add a few dishes first, so there is something to order.'}</p>
-                    <Link to={eventPath(id)} className="button">Go to the event</Link>
+                    <Link to={event.menu.length ? eventPath(id) : `${eventPath(id)}#edit`} className="button">
+                  {event.menu.length ? 'Go to the event' : 'Add the menu'}
+                </Link>
                   </>
                 ) : (
                   <>
@@ -224,7 +224,7 @@ export default function Plan({ id }: { id: string }) {
                     {shown.status === 'ok' && !stale && (
                       <ActionButton run={confirm} busyText="Confirming the plan">Confirm plan</ActionButton>
                     )}
-                    {(stale || shown.status !== 'ok') && shown.status !== 'nobody' && (
+                    {(stale || shown.status === 'timeout') && (
                       <ActionButton run={plan} busyText="Planning again">Plan again</ActionButton>
                     )}
                   </div>

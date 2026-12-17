@@ -50,13 +50,25 @@ function NextStep({ event, saved, away }: { event: EventView; saved: Saved; away
   )
 }
 
+const moneyOf = (event: EventView) => ({
+  budget: String(event.budget_rupees),
+  tax: String(event.tax_percent),
+  fee: String(event.fee_rupees),
+})
+
 function Organiser({ event, token, apply }: { event: EventView; token: string; apply: (e: EventView) => void }) {
-  const [editing, setEditing] = useState(false)
+  // The plan page links here with #edit when the menu or budget is the problem.
+  const [editing, setEditing] = useState(() => window.location.hash === '#edit')
+  const section = useRef<HTMLElement>(null)
   const [menu, setMenu] = useState(() => event.menu.map(fromDish))
-  const [money, setMoney] = useState({ budget: '', tax: '', fee: '' })
+  const [money, setMoney] = useState(() => moneyOf(event))
   const [error, setError] = useState('')
   const [said, setSaid] = useState('')
   const [busy, setBusy] = useState(false)
+
+  useEffect(() => {
+    if (window.location.hash === '#edit') section.current?.scrollIntoView()
+  }, [])
 
   const patch = async (change: Parameters<typeof api.patch>[2], done: string) => {
     setError('')
@@ -72,7 +84,7 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
   }
   const open = () => {
     setMenu(event.menu.map(fromDish))
-    setMoney({ budget: String(event.budget_rupees), tax: String(event.tax_percent), fee: String(event.fee_rupees) })
+    setMoney(moneyOf(event))
     setEditing(true)
     setSaid('')
   }
@@ -92,7 +104,7 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
   }
 
   return (
-    <section className="organiser" aria-labelledby="organiser-title">
+    <section ref={section} className="organiser" aria-labelledby="organiser-title">
       <h2 id="organiser-title">For you, the organiser</h2>
       <p>
         {event.menu.length ? `${event.menu.length} dishes on the menu` : 'No menu yet'}, budget ₹
