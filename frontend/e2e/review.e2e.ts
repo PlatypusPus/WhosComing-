@@ -1,0 +1,138 @@
+// Defects found by the independent review. Each test fails until its defect is fixed.
+import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
+
+const API = process.env.VITE_API_URL ?? 'http://localhost:8000'
+const MENU = [
+  { id: 'egg', name: 'Egg curry', price_rupees: 150, portions_quarters: 4, diet: 'nonveg' },
+  { id: 'dal', name: 'Dal rice', price_rupees: 100, portions_quarters: 4, diet: 'jain' },
+]
+
+async function make(request: APIRequestContext, names = ['Asha', 'Rahul']) {
+  const data = { title: 'Lunch', host_name: 'Meera', budget_rupees: 2000, names, menu: MENU }
+  const made = await (await request.post(`${API}/events`, { data })).json()
+  const url = `${API}/events/${made.event_id}`
+  const view = async () => (await request.get(url)).json()
+  const claim = async (name: string) => {
+    const { people } = await view()
+    const person_id = people.find((p: { name: string }) => p.name === name).id
+    expect((await request.post(`${url}/people`, { data: { person_id } })).status()).toBe(201)
+  }
+  return { id: made.event_id as string, token: made.organiser_token as string, view, claim }
+}
+const pick = (page: Page, text: string) => page.locator('label').filter({ hasText: text }).first().click()
+async function join(page: Page, id: string, name: string) {
+  await page.goto(`/e/${id}/answer`)
+  await pick(page, name)
+  await page.getByRole('button', { name: `I am ${name}` }).click()
+}
+const answering = (page: Page, name: string) => expect(page.locator('.as-person')).toContainText(`Answering as ${name}`)
+const focusIsLost = (page: Page) => page.evaluate(() => document.activeElement === document.body)
+
+test('a guest can still answer when the reply to picking a name is lost', async ({ page, request }) => {
+  const { id } = await make(request)
+  let lost = false
+  await page.route('**/people', async (route) => {
+    if (lost || route.request().method() !== 'POST') return route.continue()
+    lost = true
+    await route.fetch() // the server saves the name, then the connection drops
+    await route.abort()
+  })
+  await join(page, id, 'Asha')
+  await expect(page.locator('.error-note')).toBeVisible()
+  await page.waitForResponse((r) => r.url().endsWith(id)) // the list is up to date again
+  const retry = page.getByRole('button', { name: 'I am Asha' })
+  await expect(retry.or(page.locator('.as-person'))).toBeVisible()
+  if (await retry.isVisible()) await retry.click()
+  await answering(page, 'Asha')
+})
+
+test('the event opens on a browser without AbortSignal.timeout, such as Safari 15', async ({ page, request }) => {
+  const { id } = await make(request)
+  await page.addInitScript(() => Reflect.deleteProperty(AbortSignal, 'timeout'))
+  await page.goto(`/e/${id}/answer`)
+  await expect(page.getByText('Which name is yours?')).toBeVisible()
+})
+
+test('picking a name in one tab does not change who another tab is answering for', async ({ context, request }) => {
+  const { id } = await make(request)
+  const [first, second] = [await context.newPage(), await context.newPage()]
+  await join(first, id, 'Asha')
+  await pick(first, 'Yes')
+  await first.getByLabel('Anything else about food?').fill('typed by Asha')
+  await second.goto(`/e/${id}/answer`)
+  await second.getByRole('button', { name: 'Not you?' }).click()
+  await pick(second, 'Rahul')
+  await second.getByRole('button', { name: 'I am Rahul' }).click()
+  await answering(second, 'Rahul')
+  await answering(first, 'Asha')
+  await expect(first.getByLabel('Anything else about food?')).toHaveValue('typed by Asha')
+})
+
+test('"That name is taken" is on the screen and reads as two sentences', async ({ page, request }) => {
+  await page.setViewportSize({ width: 360, height: 640 })
+  const { id, claim } = await make(request, Array.from({ length: 20 }, (_, i) => `Guest ${i + 1}`))
+  await page.goto(`/e/${id}/answer`)
+  await pick(page, 'Guest 19')
+  // Someone else takes the name just before this tap, so the page has not heard yet.
+  await page.route('**/people', async (route) => {
+    if (route.request().method() === 'POST') await claim('Guest 19')
+    await route.continue()
+  })
+  await page.getByRole('button', { name: 'I am Guest 19' }).click()
+  const error = page.locator('.error-note')
+  await expect(error).toContainText('already picked that name')
+  await expect.soft(error).toContainText('already picked that name.')
+  await expect(error).toBeInViewport()
+})
+
+test('changing diet does not lose what the note said to avoid', async ({ page, request }) => {
+  const { id, view } = await make(request)
+  await join(page, id, 'Asha')
+  await pick(page, 'Yes')
+  await pick(page, 'No meat or egg')
+  await page.getByLabel('Anything else about food?').fill('no egg')
+  await page.getByRole('button', { name: 'Read my note' }).click()
+  await expect(page.locator('.reading')).toBeVisible()
+  await pick(page, 'I eat meat')
+  const again = page.getByRole('button', { name: 'Read my note' })
+  if (await again.isVisible()) await again.click() // reading the note again is also a fine fix
+  await page.getByRole('button', { name: 'Save my answer' }).click()
+  await expect(page.locator('.count')).toBeVisible()
+  expect((await view()).people[0].avoided).toEqual(['egg'])
+})
+
+test('keyboard focus is kept when part of a page is replaced', async ({ page, request }) => {
+  const { id, token } = await make(request)
+  await page.addInitScript(([key, value]) => localStorage.setItem(key, localStorage.getItem(key) ?? value), [
+    `whos-coming:${id}`, JSON.stringify({ title: 'Lunch', organiser: token }),
+  ])
+  await join(page, id, 'Asha')
+  await answering(page, 'Asha')
+  expect.soft(await focusIsLost(page), 'after picking a name').toBe(false)
+  await pick(page, 'Yes')
+  await page.getByRole('button', { name: 'Save my answer' }).click()
+  await expect(page.locator('.count-number')).toHaveText('1')
+  await page.getByRole('button', { name: 'Lock answers' }).click()
+  await expect(page.getByRole('button', { name: 'Unlock answers' })).toBeEnabled()
+  expect.soft(await focusIsLost(page), 'after locking').toBe(false)
+  await page.goto(`/e/${id}/plan`)
+  await page.getByRole('button', { name: 'Plan the order' }).click()
+  await expect(page.getByRole('button', { name: 'Confirm plan' })).toBeVisible()
+  expect.soft(await focusIsLost(page), 'after planning').toBe(false)
+})
+
+test('every name shown on the create page is really invited', async ({ page, request }) => {
+  await page.goto('/new')
+  await page.getByLabel('What is it?').fill('Lunch')
+  await page.getByLabel('Date and time').fill('2026-12-19T13:00')
+  await page.getByLabel('Place').fill('Here')
+  await page.getByLabel('Food budget').fill('1000')
+  await page.getByLabel('Add names').fill(Array.from({ length: 40 }, (_, i) => `N${i + 1}`).join(',') + ',')
+  await page.getByLabel('Who is hosting?').fill('Meera')
+  const shown = await page.locator('.chip').allTextContents()
+  const reply = page.waitForResponse((r) => r.url() === `${API}/events` && r.request().method() === 'POST')
+  await page.getByRole('button', { name: 'Create the event' }).click()
+  const { event_id } = await (await reply).json()
+  const { people } = await (await request.get(`${API}/events/${event_id}`)).json()
+  expect(people.map((p: { name: string }) => p.name)).toEqual(expect.arrayContaining(shown))
+})
