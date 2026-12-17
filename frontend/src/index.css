@@ -41,6 +41,7 @@ h1:focus, h2:focus, .reading:focus { outline: none; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .soft { font-weight: 400; color: var(--beet-soft); }
 .hint { font-size: .9375rem; color: var(--beet-soft); }
+.hint a { color: inherit; }
 .said:empty { display: none; }
 .said { font-weight: 600; }
 
