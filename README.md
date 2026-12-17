@@ -93,4 +93,4 @@ The sample event, its people, menu and prices are invented. So is the sample men
 
 AI tools: [docs/AI_TOOLS.md](docs/AI_TOOLS.md). Fonts and other people's work: [docs/CREDITS.md](docs/CREDITS.md).
 
-Licence: to be chosen before publishing.
+Licence: [MIT](LICENSE).
