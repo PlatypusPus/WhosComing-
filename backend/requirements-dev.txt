@@ -1,0 +1,6 @@
+-r requirements.txt
+boto3==1.45.2
+httpx==0.29.0
+moto[dynamodb]==5.2.7
+pytest==9.2.0
+uvicorn==0.58.0

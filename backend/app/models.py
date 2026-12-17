@@ -1,0 +1,228 @@
+"""Shared data shapes. docs/CONTRACT.md explains how the calls use them."""
+
+from typing import Annotated, Literal
+
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+
+MAX_PEOPLE = 40
+MAX_DISHES = 40
+MAX_NOTE = 300
+
+Answer = Literal["yes", "no", "if", "none"]
+Diet = Literal["nonveg", "veg", "jain"]
+Hunger = Literal["small", "normal", "large"]
+Status = Literal["in", "waiting", "out", "no_reply"]
+
+Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=40)]
+ShortText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=80)]
+Note = Annotated[str, StringConstraints(strip_whitespace=True, max_length=MAX_NOTE)]
+Id = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_-]{1,40}$")]
+DishIds = Annotated[list[Id], Field(max_length=MAX_DISHES)]
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+# Stored records
+
+
+class Dish(Strict):
+    id: Id
+    name: Name
+    price_rupees: int = Field(ge=0, le=100_000)
+    portions_quarters: int = Field(ge=1, le=80)
+    diet: Diet  # the strictest diet that can eat it
+
+
+class Person(Strict):
+    id: Id
+    name: Name
+    edit_token_hash: str | None = None  # None means nobody has claimed this name
+    answer: Answer = "none"
+    needs_people: list[Id] = []
+    needs_total: int = 0  # 0 means no minimum
+    diet: Diet = "nonveg"
+    hunger: Hunger = "normal"
+    liked: list[Id] = []
+    avoided: list[Id] = []
+    food_note: str = ""
+
+
+class OrderLine(Strict):
+    dish_id: Id
+    name: str
+    count: int
+    cost_paise: int
+
+
+class Portion(Strict):
+    dish_id: Id
+    quarters: int
+
+
+class Share(Strict):
+    person_id: Id
+    name: str
+    portions: list[Portion]
+    total_quarters: int
+    liked_share: float | None  # None when the person has no usable liked dish
+
+
+class OrderPlan(Strict):
+    status: Literal["ok", "over_budget", "no_dish", "timeout", "nobody"]
+    reason: str  # one plain sentence for the screen
+    lines: list[OrderLine] = []
+    shares: list[Share] = []
+    leftovers: list[Portion] = []
+    leftover_quarters: int = 0
+    subtotal_paise: int = 0
+    tax_paise: int = 0
+    fee_paise: int = 0
+    total_paise: int = 0
+    lowest_liked_share: float | None = None
+    minimum_paise: int | None = None  # set when over_budget
+    people_without_dish: list[Id] = []  # set when no_dish
+
+
+class Event(Strict):
+    id: Id
+    title: str
+    host_name: str
+    host_is_treating: bool
+    when: str
+    place: str
+    note: str
+    budget_rupees: int
+    tax_percent: float
+    fee_rupees: int
+    menu: list[Dish]
+    locked: bool = False
+    is_sample: bool = False
+    organiser_token_hash: str
+    plan: OrderPlan | None = None
+    plan_confirmed: bool = False
+
+
+# Requests
+
+
+class EventIn(Strict):
+    title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
+    host_name: Name
+    host_is_treating: bool = False
+    when: ShortText = ""  # value of a datetime-local input, such as 2026-12-19T13:00
+    place: ShortText = ""
+    note: Note = ""
+    names: list[Name] = Field(default=[], max_length=MAX_PEOPLE)
+    budget_rupees: int = Field(ge=0, le=1_000_000)
+    tax_percent: float = Field(default=5, ge=0, le=50)
+    fee_rupees: int = Field(default=0, ge=0, le=100_000)
+    menu: list[Dish] = Field(default=[], max_length=MAX_DISHES)
+
+
+class EventPatch(Strict):
+    """Every field is optional. Only the fields sent are changed."""
+
+    budget_rupees: int | None = Field(default=None, ge=0, le=1_000_000)
+    tax_percent: float | None = Field(default=None, ge=0, le=50)
+    fee_rupees: int | None = Field(default=None, ge=0, le=100_000)
+    menu: list[Dish] | None = Field(default=None, max_length=MAX_DISHES)
+    locked: bool | None = None
+    plan_confirmed: Literal[True] | None = None
+
+
+class PersonJoin(Strict):
+    """Claim an expected name by id, or add a new name. Exactly one."""
+
+    person_id: Id | None = None
+    name: Name | None = None
+
+    @model_validator(mode="after")
+    def exactly_one(self):
+        if (self.person_id is None) == (self.name is None):
+            raise ValueError("Send either person_id or name")
+        return self
+
+
+class AnswerIn(Strict):
+    answer: Literal["yes", "no", "if"]
+    needs_people: list[Id] = Field(default=[], max_length=MAX_PEOPLE)
+    needs_total: int = Field(default=0, ge=0, le=MAX_PEOPLE)
+    diet: Diet = "nonveg"
+    hunger: Hunger = "normal"
+    liked: DishIds = []
+    avoided: DishIds = []
+    food_note: Note = ""
+
+    @model_validator(mode="after")
+    def if_needs_a_condition(self):
+        if self.answer == "if" and not self.needs_people and not self.needs_total:
+            raise ValueError("Choose a person or a minimum number")
+        return self
+
+
+class NoteIn(Strict):
+    note: Note
+
+
+# Responses
+
+
+class Created(Strict):
+    event_id: Id
+    organiser_token: str
+
+
+class DemoCreated(Created):
+    unlock_person_id: Id  # the "no reply" person whose yes starts the chain
+
+
+class Joined(Strict):
+    person_id: Id
+    edit_token: str
+
+
+class NoteReading(Strict):
+    """What was understood. Nothing is saved until the guest sends their answer."""
+
+    hunger: Hunger | None = None
+    liked: list[Id] = []
+    avoided: list[Id] = []
+    used_ai: bool
+    message: str  # "Read by AI" or "Read without AI"
+
+
+class PersonView(Strict):
+    id: Id
+    name: str
+    claimed: bool
+    answer: Answer
+    needs_people: list[Id]
+    needs_total: int
+    diet: Diet
+    hunger: Hunger
+    liked: list[Id]
+    avoided: list[Id]
+    status: Status
+    reason: str
+
+
+class EventView(Strict):
+    id: Id
+    title: str
+    host_name: str
+    host_is_treating: bool
+    when: str
+    place: str
+    note: str
+    budget_rupees: int
+    tax_percent: float
+    fee_rupees: int
+    menu: list[Dish]
+    locked: bool
+    is_sample: bool
+    headcount: int
+    people: list[PersonView]
+    plan: OrderPlan | None  # only present once the organiser confirms it
+    plan_confirmed: bool
