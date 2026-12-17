@@ -532,3 +532,14 @@ main.page { animation: rise .45s cubic-bezier(.2, .8, .3, 1); }
   .one-view .step-buttons { margin-inline: -48px; padding-inline: 48px; }
   .one-view .thali { width: 200px; height: 200px; }
 }
+
+/* Splitting the bill */
+.bill-photo { display: grid; gap: 12px; justify-items: start; }
+.bill-photo img { max-width: 100%; max-height: 55dvh; border-radius: 12px; border: 2px solid var(--line); animation: rise .4s cubic-bezier(.2, .8, .3, 1); }
+.bill-edit { display: grid; gap: 12px; margin-bottom: 14px; }
+.bill-item { display: grid; gap: 10px; padding: 14px; border-radius: 16px; background: #fff; animation: rise .3s cubic-bezier(.2, .8, .3, 1); }
+.bill-item-top { display: grid; grid-template-columns: minmax(0, 1fr) 5.5rem 44px; gap: 8px; align-items: center; }
+.bill-item .pill { min-height: 40px; padding: 4px 14px; }
+.bill-result { display: grid; gap: 14px; padding: 20px; border-radius: 22px; background: #fff; }
+.bill-result .bill-lines li { display: flex; justify-content: space-between; gap: 12px; font-weight: 700; font-size: 1.125rem; }
+.bill-result .text-link { justify-self: start; }

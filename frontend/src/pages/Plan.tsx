@@ -220,6 +220,7 @@ export default function Plan({ id }: { id: string }) {
                 {confirmed && organiser && (
                   <div className="button-row">
                     <CopyButton text={orderText(event.when, confirmed)} done="Order copied">Copy the order for the restaurant</CopyButton>
+                    <Link to={eventPath(event.id, 'bill')} className="button quiet">Split the bill</Link>
                     <ActionButton className="button quiet" run={unlock} busyText="Unlocking">Unlock to change the plan</ActionButton>
                   </div>
                 )}

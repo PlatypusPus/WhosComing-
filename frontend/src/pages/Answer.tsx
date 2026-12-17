@@ -417,7 +417,7 @@ export default function Answer({ id }: { id: string }) {
       </div>
       <main className="page">
         {event.locked && (
-          <p className="notice">The organiser has locked the answers, so nothing can be changed right now.</p>
+          <p className="notice">The organiser has closed the invite, so nothing can be changed right now.</p>
         )}
         {arriving ? (
           <p role="status">Adding your name</p>

@@ -1,6 +1,6 @@
 # Status
 
-Updated: 17 December 2026
+Updated: 19 December 2026
 
 ## Section 3 check results
 | Check | Result |
@@ -30,6 +30,8 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 | Restaurant search | Added on 18 December 2026 with Amazon Location Service, after Shovn chose it. Zomato does not allow apps to be built on its server. 327 backend, 20 website and 12 browser tests pass, and the 12 browser tests also pass on the live site |
 | Create page | Rebuilt as five steps on 18 December 2026: calendar, meal times, a budget slider for each person, and a table that fills as guests are added. 327 backend, 25 website and 13 browser tests pass |
 | Sharing and menu | Added on 18 December 2026: a menu card where a tap edits a dish, a half-finished event that survives a reload, a WhatsApp button, a picture for shared links, and a copy of the order for the restaurant. 327 backend, 26 website and 14 browser tests pass |
+| One question a screen | Added on 19 December 2026: the create page and the guest answer page ask one question a screen, with Next pinned to the bottom and the next question rising into place. Fits without scrolling on common phones and on a PC. Motion is off when the phone asks for reduced motion |
+| Close the invite and split the bill | Added on 19 December 2026: "Lock answers" is now "Close the invite". A "Split the bill" page starts from the confirmed order, split by what each person ate. The organiser can change who shared each item, add items and enter the real total. Tax, service and discounts are shared in proportion. The photo of the bill stays on the phone and is not read: Textract is not on this plan and Bedrock is blocked. Nothing about the split is sent to the server |
 | Own address | <https://whoscoming.shov.in> works, with two DNS records on Cloudflare. Both must stay "DNS only": with the proxy on, Cloudflare adds a tracking script that the site blocks |
 | 5 Submission pack | README, `docs/EXPLAIN.md`, MIT licence, and drafts of `docs/WRITEUP.md` and `docs/VIDEO_SCRIPT.md` written. Pushed to GitHub with Shovn's approval. Still needed: video, submission |
 

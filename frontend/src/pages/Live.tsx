@@ -37,7 +37,7 @@ function NextStep({ event, saved, away }: { event: EventView; saved: Saved; away
     words = `${event.headcount} people are in. Now see what to order for them.`
     action = <Link to={plan} className="button">Plan the order</Link>
   } else if (event.locked) {
-    words = 'The organiser has locked the answers.'
+    words = 'The organiser has closed the invite.'
   } else if (me && me.answer !== 'none') {
     action = <Link to={answer} className="button">Change my answer</Link>
   } else {
@@ -124,19 +124,20 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
       <p>
         {event.menu.length ? `${event.menu.length} ${event.menu.length === 1 ? 'dish' : 'dishes'} on the menu` : 'No menu yet'}, budget ₹
         {event.budget_rupees.toLocaleString('en-IN')}.
-        {event.plan_confirmed && ' Unlocking answers or editing the menu cancels the confirmed order.'}
+        {event.plan_confirmed && ' Reopening the invite or editing the menu cancels the confirmed order.'}
       </p>
       <div className="button-row">
         <Link to={eventPath(event.id, 'plan')} className="button">
           {event.plan_confirmed ? 'See the order' : 'Plan the order'}
         </Link>
         <ActionButton
-          className="button quiet" busyText={event.locked ? 'Unlocking' : 'Locking'}
-          run={() => patch({ locked: !event.locked }, event.locked ? 'Answers are open again.' : 'Answers are locked.')}
+          className="button quiet" busyText={event.locked ? 'Reopening' : 'Closing'}
+          run={() => patch({ locked: !event.locked }, event.locked ? 'The invite is open again.' : 'The invite is closed. Nobody can change their answer.')}
         >
-          {event.locked ? 'Unlock answers' : 'Lock answers'}
+          {event.locked ? 'Reopen the invite' : 'Close the invite'}
         </ActionButton>
         {!editing && <button type="button" className="button quiet" onClick={open}>Edit menu and budget</button>}
+        <Link to={eventPath(event.id, 'bill')} className="button quiet">Split the bill</Link>
       </div>
       <p role="status" className="said">{said}</p>
       {editing && (

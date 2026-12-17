@@ -1,5 +1,6 @@
 import { usePath } from './lib/route'
 import Answer from './pages/Answer'
+import Bill from './pages/Bill'
 import Create from './pages/Create'
 import Home from './pages/Home'
 import Live from './pages/Live'
@@ -18,11 +19,12 @@ export default function App() {
   const path = usePath()
   if (path === '/') return <Home />
   if (path === '/new') return <Create />
-  const match = /^\/e\/([^/]+)(?:\/(answer|plan))?\/?$/.exec(path)
+  const match = /^\/e\/([^/]+)(?:\/(answer|plan|bill))?\/?$/.exec(path)
   if (match) {
     const id = eventId(match[1])
     if (match[2] === 'answer') return <Answer key={id} id={id} />
     if (match[2] === 'plan') return <Plan key={id} id={id} />
+    if (match[2] === 'bill') return <Bill key={id} id={id} />
     return <Live key={id} id={id} />
   }
   return (

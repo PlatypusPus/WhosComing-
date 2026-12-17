@@ -111,6 +111,18 @@ test('two guests answer, a condition is met, and the order is planned', async ({
   await look(organiser.page, 'plan-set')
   await expect(asha.page.getByRole('heading', { name: 'The order is set' })).toBeVisible()
 
+  // The real bill came to ₹400 with service, and Rahul shared the paneer too.
+  await organiser.page.getByRole('link', { name: 'Split the bill' }).click()
+  await expect(organiser.page.getByLabel('Bill total')).toHaveValue('357')
+  const shares = organiser.page.locator('.bill-result .bill-lines li')
+  await expect(shares).toHaveCount(2)
+  await organiser.page.getByLabel('Bill total').fill('400')
+  await organiser.page.getByRole('group', { name: 'Who shared 1 x Paneer curry' }).getByRole('button', { name: 'Rahul' }).click()
+  // Paneer ₹110 each, dal ₹120 for Rahul. The extra ₹60 follows what each had.
+  await expect(shares.filter({ hasText: 'Asha' })).toContainText('₹129.41')
+  await expect(shares.filter({ hasText: 'Rahul' })).toContainText('₹270.59')
+  await look(organiser.page, 'bill')
+
   await rahul.page.goto(link)
   await expect(rahul.page.getByRole('button', { name: 'Answers are locked' })).toBeDisabled()
 
