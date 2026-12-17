@@ -1,0 +1,58 @@
+# API contract and shared decisions
+
+The exact shapes are in `backend/app/models.py`. The website copy is `frontend/src/types.ts`. Changes go through the lead.
+
+## Calls
+
+| Call | Header | Body | Returns |
+| --- | --- | --- | --- |
+| `POST /events` | | `EventIn` | 201 `Created` |
+| `GET /events/{id}` | | | `EventView` |
+| `PATCH /events/{id}` | `X-Organiser-Token` | `EventPatch` | `EventView` |
+| `POST /events/{id}/people` | | `PersonJoin` | 201 `Joined` |
+| `PUT /events/{id}/people/{pid}` | `X-Edit-Token` | `AnswerIn` | `EventView` |
+| `POST /events/{id}/people/{pid}/note` | `X-Edit-Token` | `NoteIn` | `NoteReading` |
+| `POST /events/{id}/order` | `X-Organiser-Token` | | `OrderPlan` |
+| `POST /demo` | | | 201 `DemoCreated` |
+| `GET /health` | | | `{"status": "ok"}` |
+
+## Errors
+
+Every error body is `{"detail": "<one plain sentence>"}`, including validation errors.
+
+| Code | Meaning |
+| --- | --- |
+| 403 | Missing or wrong token |
+| 404 | No such event or person |
+| 409 | Name already claimed or already on the list, event locked, event full, or the plan is out of date |
+| 422 | Bad input |
+
+## Decisions added to the specification
+
+1. `POST .../note` is new. The guest sees what was understood and can correct it. Nothing is saved until `PUT`.
+2. `Person.avoided` is new. The planner treats an avoided dish as one the person cannot eat.
+3. `POST .../order` stores the plan on the event but the public view hides it. `PATCH {"plan_confirmed": true}` confirms it, locks answers and makes it public. If answers, menu or budget changed since planning, confirming returns 409. Only a plan with status `ok` can be confirmed.
+4. Unlocking, or changing the menu or money settings, clears the plan and its confirmation.
+5. While an event is locked, joining and saving answers return 409.
+6. `liked`, `avoided` and `needs_people` may only hold ids that exist in the event. A person cannot need themselves. Anything else is 422.
+7. `needs_people` and `needs_total` are stored as 0 and empty unless the answer is `if`.
+8. Money is whole paise in plans, whole rupees in settings.
+9. If the menu changes, dish ids that no longer exist are ignored, not errors.
+
+## Backend settings (environment variables)
+
+| Name | Values | Default |
+| --- | --- | --- |
+| `STORE` | `memory`, `dynamodb` | `memory` |
+| `NOTES` | `fake`, `bedrock` | `fake` |
+| `TABLE_NAME` | DynamoDB table name | |
+| `MODEL_ID` | Bedrock model id | `amazon.nova-lite-v1:0` |
+| `ALLOWED_ORIGIN` | Website address for browser access | `http://localhost:5173` |
+
+The Lambda handler is `app.main.handler`. `boto3` comes from the Lambda runtime and is not packaged.
+
+## Website
+
+- Addresses: `/`, `/new`, `/e/{id}`, `/e/{id}/answer`, `/e/{id}/plan`.
+- `VITE_API_URL` sets the API address, default `http://localhost:8000`. `VITE_FAKE=1` uses built-in sample data and no API.
+- Tokens live in browser storage, keyed by event id. They never appear in an address.
