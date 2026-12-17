@@ -17,12 +17,6 @@ export function portions(quarters: number): string {
   return `${quantity(quarters)} ${quarters === 4 ? 'portion' : 'portions'}`
 }
 
-export function feeds(quarters: number): string {
-  if (quarters === 2) return 'half a person'
-  if (quarters < 4) return `${quantity(quarters)} of a person`
-  return `${quantity(quarters)} ${quarters === 4 ? 'person' : 'people'}`
-}
-
 /** Whole rupees when possible, paise only when they matter. */
 export function rupees(paise: number): string {
   const whole = paise % 100 === 0

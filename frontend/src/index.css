@@ -198,9 +198,9 @@ input[type=radio], input[type=checkbox] { flex: none; width: 22px; height: 22px;
 .menu-editor { display: grid; gap: 20px; }
 .paste { display: grid; gap: 8px; }
 .dish-rows { display: grid; gap: 20px; }
-.dish-row { display: grid; grid-template-columns: 5.2rem 1fr 1fr 44px; gap: 8px; align-items: end; }
+.dish-row { display: grid; grid-template-columns: 5rem 5.4rem minmax(0, 1fr) 44px; gap: 8px; align-items: end; }
 .dish-row label { font-size: .9375rem; min-width: 0; }
-.dish-row input, .dish-row select { font-size: 1.0625rem; }
+.dish-row input, .dish-row select { height: 50px; font-size: 1.0625rem; }
 .dish-row select { padding-inline: 8px 4px; }
 .dish-name { grid-column: 1 / -1; }
 .remove { display: grid; place-items: center; width: 44px; height: 48px; border: 0; border-radius: 12px; background: none; }
@@ -321,7 +321,7 @@ small { display: block; font-size: .875rem; font-weight: 400; color: var(--beet-
   .big-choices { grid-template-columns: 1fr 1fr 1.6fr; }
   .choice-if { grid-column: auto; }
   .button.wide { width: auto; justify-self: start; min-width: 260px; }
-  .dish-row { grid-template-columns: 1fr 6rem 9rem 8rem 44px; }
+  .dish-row { grid-template-columns: 1fr 6rem 6rem 8rem 44px; }
   .dish-name { grid-column: auto; }
   .condition { padding: 24px; margin-inline: -24px; }
   .name-list { grid-template-columns: 1fr 1fr; }

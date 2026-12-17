@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { feeds } from '../lib/format'
+import { quantity } from '../lib/format'
 import { blankDish, isBlank, parseMenu, type DishDraft } from '../lib/parse'
 import type { Diet } from '../types'
 
@@ -74,10 +74,10 @@ export default function MenuEditor({ rows, onChange }: { rows: DishDraft[]; onCh
                 />
               </label>
               <label>
-                Feeds
+                People fed
                 <select value={row.quarters} onChange={(e) => edit(row.id, { quarters: Number(e.target.value) })}>
                   {(SIZES.includes(row.quarters) ? SIZES : [...SIZES, row.quarters].sort((a, b) => a - b)).map((q) => (
-                    <option key={q} value={q}>{feeds(q)}</option>
+                    <option key={q} value={q}>{quantity(q)}</option>
                   ))}
                 </select>
               </label>

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { EventView, PersonView } from '../types'
 import { arrivalWaves, receive, step, still } from './arrivals'
-import { conditionSentence, feeds, portions, quantity, rupees, whenText } from './format'
+import { conditionSentence, portions, quantity, rupees, whenText } from './format'
 import { canEat, mergeNames, parseMenu, parseNames } from './parse'
 
 describe('format', () => {
@@ -10,8 +10,6 @@ describe('format', () => {
     expect(portions(4)).toBe('1 portion')
     expect(portions(2)).toBe('half a portion')
     expect(portions(6)).toBe('1½ portions')
-    expect(feeds(4)).toBe('1 person')
-    expect(feeds(6)).toBe('1½ people')
   })
   it('writes paise as rupees', () => {
     expect(rupees(134400)).toBe('₹1,344')

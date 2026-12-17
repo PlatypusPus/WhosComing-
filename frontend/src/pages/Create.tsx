@@ -1,6 +1,6 @@
 import { useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
 import { api, messageOf } from '../api'
-import { blankDish, isBlank, mergeNames, parseNames, toDish, type DishDraft } from '../lib/parse'
+import { blankDish, isBlank, mergeNames, nameKey, parseNames, toDish, type DishDraft } from '../lib/parse'
 import { eventPath, inviteLink } from '../lib/route'
 import { remember } from '../lib/storage'
 import { ErrorNote, Link, PageTitle, ShareButton, TopBar } from '../parts/Bits'
@@ -60,6 +60,8 @@ export default function Create() {
   const hostName = host.trim()
   const invited = (more: string[] = []) => mergeNames(eating && hostName ? [hostName] : [], [...names, ...more])
   const total = invited().length
+  // The host is counted through the tick box, so their name does not need a second entry here.
+  const shown = names.filter((n) => !eating || nameKey(n) !== nameKey(hostName))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -150,9 +152,9 @@ export default function Create() {
             <p role="status" className="said">
               {total > 0 && `${total} invited${eating && hostName ? `, counting ${hostName}` : ''}${total === 40 ? '. That is the most one event can hold.' : ''}`}
             </p>
-            {names.length > 0 && (
+            {shown.length > 0 && (
               <ul className="chips">
-                {names.map((n) => (
+                {shown.map((n) => (
                   <li key={n}>
                     <button type="button" className="chip" onClick={() => setNames(names.filter((x) => x !== n))} aria-label={`Remove ${n}`}>
                       <span>{n}</span>
