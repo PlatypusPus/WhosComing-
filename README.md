@@ -19,7 +19,7 @@ The idea came from a real lunch. After a Christmas programme, someone offered to
 ## Try it
 
 - Live link: not deployed yet
-- Open the sample event and answer as Rohan, the one person who has not replied. His yes takes the headcount from 3 to 10.
+- Open the sample event and answer as Rohan, the one person who has not replied. That one yes takes the headcount from 3 to 10.
 
 | Answer | Order |
 | --- | --- |
