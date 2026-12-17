@@ -43,7 +43,7 @@ function NextStep({ event, saved, away }: { event: EventView; saved: Saved; away
     action = <Link to={answer} className="button">{me ? `Answer as ${me.name}` : 'Are you coming? Answer now'}</Link>
   }
   return (
-    <div className="next-step" data-away={away} inert={away}>
+    <div className="next-step" data-away={away}>
       {words && <p>{words}</p>}
       {action}
     </div>
@@ -60,11 +60,14 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
   // The plan page links here with #edit when the menu or budget is the problem.
   const [editing, setEditing] = useState(() => window.location.hash === '#edit')
   const section = useRef<HTMLElement>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
   const [menu, setMenu] = useState(() => event.menu.map(fromDish))
   const [money, setMoney] = useState(() => moneyOf(event))
   const [error, setError] = useState('')
   const [said, setSaid] = useState('')
   const [busy, setBusy] = useState(false)
+  const [locked, setLocked] = useState('')
+  const claimed = event.people.filter((p) => p.claimed)
 
   useEffect(() => {
     if (window.location.hash === '#edit') section.current?.scrollIntoView()
@@ -82,10 +85,19 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
       return false
     }
   }
+  // The button that was pressed is about to go, so focus moves to the heading.
+  const show = (editor: boolean) => {
+    setEditing(editor)
+    heading.current?.focus({ preventScroll: true })
+  }
+  const free = async () => {
+    const name = claimed.find((p) => p.id === locked)?.name
+    if (name && (await patch({ free_person: locked }, `${name} can pick their name again from the link.`))) setLocked('')
+  }
   const open = () => {
     setMenu(event.menu.map(fromDish))
     setMoney(moneyOf(event))
-    setEditing(true)
+    show(true)
     setSaid('')
   }
   const save = async (e: FormEvent) => {
@@ -100,14 +112,14 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
       'Menu and budget saved.',
     )
     setBusy(false)
-    if (saved) setEditing(false)
+    if (saved) show(false)
   }
 
   return (
     <section ref={section} className="organiser" aria-labelledby="organiser-title">
-      <h2 id="organiser-title">For you, the organiser</h2>
+      <h2 id="organiser-title" ref={heading} tabIndex={-1}>For you, the organiser</h2>
       <p>
-        {event.menu.length ? `${event.menu.length} dishes on the menu` : 'No menu yet'}, budget ₹
+        {event.menu.length ? `${event.menu.length} ${event.menu.length === 1 ? 'dish' : 'dishes'} on the menu` : 'No menu yet'}, budget ₹
         {event.budget_rupees.toLocaleString('en-IN')}.
         {event.plan_confirmed && ' Unlocking answers or editing the menu cancels the confirmed order.'}
       </p>
@@ -129,10 +141,27 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
           <MoneyFields value={money} onChange={setMoney} />
           <MenuEditor rows={menu} onChange={setMenu} />
           <div className="button-row">
-            <button className="button" disabled={busy}>{busy ? 'Saving' : 'Save menu and budget'}</button>
-            <button type="button" className="button quiet" onClick={() => setEditing(false)}>Cancel</button>
+            <button className="button" aria-disabled={busy}>{busy ? 'Saving' : 'Save menu and budget'}</button>
+            <button type="button" className="button quiet" onClick={() => show(false)}>Cancel</button>
           </div>
         </form>
+      )}
+      {claimed.length > 0 && !event.is_sample && (
+        <details className="free-name">
+          <summary>Someone cannot change their answer?</summary>
+          <p className="hint">
+            This happens if they changed phone or browser. Free their name, then they can pick it again from the link. Their answer
+            stays as it is until then.
+          </p>
+          <label>
+            Name
+            <select name="free" value={locked} onChange={(e) => setLocked(e.target.value)}>
+              <option value="">Choose</option>
+              {claimed.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </label>
+          <ActionButton className="button quiet" run={free} busyText="Freeing the name">Free this name</ActionButton>
+        </details>
       )}
       <ErrorNote>{error}</ErrorNote>
     </section>

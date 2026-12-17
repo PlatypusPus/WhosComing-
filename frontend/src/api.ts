@@ -22,18 +22,25 @@ async function call<T>(method: string, path: string, body?: unknown, tokens: Tok
     return (await fakeCall(method, path, body, tokens)) as T
   }
   let response: Response
+  // AbortSignal.timeout would be shorter, but iPhones before iOS 16 do not have it.
+  const stop = new AbortController()
+  const timer = window.setTimeout(() => stop.abort(), 20_000)
   try {
     response = await fetch(BASE + path, {
       method,
       headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...tokens },
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(20_000),
+      signal: stop.signal,
       cache: 'no-store',
     })
   } catch {
+    window.clearTimeout(timer)
     throw new ApiError(0, 'No connection. Check your internet, then try again.')
   }
   const data = await response.json().catch(() => null)
+  window.clearTimeout(timer)
+  // A good status with a cut-off body means the connection dropped halfway.
+  if (response.ok && data === null) throw new ApiError(0, 'No connection. Check your internet, then try again.')
   if (!response.ok) {
     const detail = typeof data?.detail === 'string' ? data.detail : 'Something went wrong. Try again in a moment.'
     throw new ApiError(response.status, detail)
@@ -50,8 +57,8 @@ export const api = {
   event: (id: string) => call<EventView>('GET', at(id)),
   patch: (id: string, token: string, patch: EventPatch) =>
     call<EventView>('PATCH', at(id), patch, { 'X-Organiser-Token': token }),
-  join: (id: string, who: { person_id: string } | { name: string }) =>
-    call<Joined>('POST', `${at(id)}/people`, who),
+  join: (id: string, who: { person_id: string } | { name: string }, token: string) =>
+    call<Joined>('POST', `${at(id)}/people`, { ...who, edit_token: token }),
   answer: (id: string, pid: string, token: string, answer: AnswerIn) =>
     call<EventView>('PUT', person(id, pid), answer, { 'X-Edit-Token': token }),
   readNote: (id: string, pid: string, token: string, note: string, diet: Diet) =>
@@ -60,6 +67,7 @@ export const api = {
     call<OrderPlan>('POST', `${at(id)}/order`, undefined, { 'X-Organiser-Token': token }),
 }
 
+/** Always ends like a sentence, so another sentence can follow it. */
 export const messageOf = (error: unknown) =>
-  error instanceof ApiError ? error.message : 'Something went wrong. Try again in a moment.'
+  error instanceof ApiError ? error.message.replace(/([^.!?])$/, '$1.') : 'Something went wrong. Try again in a moment.'
 export const statusOf = (error: unknown) => (error instanceof ApiError ? error.status : -1)

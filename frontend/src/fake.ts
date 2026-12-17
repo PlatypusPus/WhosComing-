@@ -216,7 +216,13 @@ export async function fakeCall(
   if (!kind && method === 'GET') return view(row)
   if (!kind) {
     organiserOnly()
-    const { plan_confirmed, ...change } = body as EventPatch
+    const { plan_confirmed, free_person, ...change } = body as EventPatch
+    const freed = event.people.find((p) => p.id === free_person)
+    if (freed) {
+      freed.claimed = false
+      delete row.tokens[freed.id]
+      return save()
+    }
     if (plan_confirmed) {
       if (row.draft?.status !== 'ok') throw new ApiError(409, 'Something changed since this plan was made. Plan again.')
       event.plan_confirmed = true
@@ -238,13 +244,12 @@ export async function fakeCall(
     return row.draft
   }
   if (!pid) {
+    const who = body as { person_id?: string; name?: string; edit_token: string }
+    let found = event.people.find((p) => p.id === who.person_id || (who.name && nameKey(p.name) === nameKey(who.name)))
+    if (found && row.tokens[found.id] === who.edit_token) return { person_id: found.id, edit_token: who.edit_token }
     openOnly()
-    const who = body as { person_id?: string; name?: string }
-    let found = event.people.find((p) => p.id === who.person_id)
     if (who.name) {
-      const typed = nameKey(who.name)
-      if (event.people.some((p) => nameKey(p.name) === typed))
-        throw new ApiError(409, 'That name is already on the list.')
+      if (found) throw new ApiError(409, 'That name is already on the list.')
       if (event.people.length >= 40) throw new ApiError(409, 'This event is full.')
       found = blank(code(), who.name)
       event.people.push(found)
@@ -252,7 +257,7 @@ export async function fakeCall(
     if (!found) throw new ApiError(404, 'That person is not on the list.')
     if (found.claimed) throw new ApiError(409, 'Someone has already picked that name.')
     found.claimed = true
-    row.tokens[found.id] = code()
+    row.tokens[found.id] = who.edit_token
     save()
     return { person_id: found.id, edit_token: row.tokens[found.id] }
   }

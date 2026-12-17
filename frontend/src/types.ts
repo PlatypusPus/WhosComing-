@@ -96,6 +96,7 @@ export interface EventPatch {
   menu?: Dish[]
   locked?: boolean
   plan_confirmed?: true
+  free_person?: string
 }
 
 export interface AnswerIn {

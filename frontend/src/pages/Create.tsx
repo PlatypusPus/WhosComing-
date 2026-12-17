@@ -1,7 +1,8 @@
 import { useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
 import { api, messageOf } from '../api'
+import { list } from '../lib/format'
 import { blankDish, isBlank, mergeNames, nameKey, parseNames, toDish, type DishDraft } from '../lib/parse'
-import { eventPath, inviteLink } from '../lib/route'
+import { eventPath, inviteLink, markMoved } from '../lib/route'
 import { remember } from '../lib/storage'
 import { ErrorNote, Link, PageTitle, ShareButton, TopBar } from '../parts/Bits'
 import MenuEditor from '../parts/MenuEditor'
@@ -59,9 +60,11 @@ export default function Create() {
   }
   const hostName = host.trim()
   const invited = (more: string[] = []) => mergeNames(eating && hostName ? [hostName] : [], [...names, ...more])
-  const total = invited().length
-  // The host is counted through the tick box, so their name does not need a second entry here.
-  const shown = names.filter((n) => !eating || nameKey(n) !== nameKey(hostName))
+  const coming = invited()
+  const total = coming.length
+  // Exactly who will be invited. The host is counted through the tick box, so they are not listed twice.
+  const missed = names.filter((n) => !coming.some((c) => nameKey(c) === nameKey(n)))
+  const shown = names.filter((n) => coming.includes(n) && (!eating || nameKey(n) !== nameKey(hostName)))
 
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -79,6 +82,7 @@ export default function Create() {
       })
       remember(created.event_id, { title: title.trim(), organiser: created.organiser_token })
       window.scrollTo(0, 0)
+      markMoved()
       setMade({ id: created.event_id, title: title.trim() })
     } catch (err) {
       setError(messageOf(err))
@@ -150,7 +154,7 @@ export default function Create() {
               Press Enter after each name, or paste a whole list. Guests can add themselves later too.
             </p>
             <p role="status" className="said">
-              {total > 0 && `${total} invited${eating && hostName ? `, counting ${hostName}` : ''}${total === 40 ? '. That is the most one event can hold.' : ''}`}
+              {total > 0 && `${total} invited${eating && hostName ? `, counting ${hostName}` : ''}${total >= 40 ? '. That is the most one event can hold.' : ''}${missed.length ? ` ${list(missed)} did not fit.` : ''}`}
             </p>
             {shown.length > 0 && (
               <ul className="chips">
@@ -178,7 +182,7 @@ export default function Create() {
           </section>
 
           <ErrorNote>{error}</ErrorNote>
-          <button className="button wide" disabled={busy}>{busy ? 'Creating the event' : 'Create the event'}</button>
+          <button className="button wide" aria-disabled={busy}>{busy ? 'Creating the event' : 'Create the event'}</button>
         </form>
       </main>
     </>

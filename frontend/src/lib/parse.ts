@@ -22,11 +22,12 @@ export function parseNames(text: string): string[] {
   return text
     .split(/[\n,;]+/)
     .map((n) => tidy(n).slice(0, 40).trim())
-    .filter(Boolean)
+    .filter(nameKey)
 }
 
-/** The API treats names as the same when only capitals or spaces differ. */
-export const nameKey = (name: string) => name.trim().replace(/\s+/g, ' ').toLowerCase()
+/** The API treats names as the same when only capitals, spaces or hidden characters differ. */
+export const nameKey = (name: string) =>
+  name.normalize('NFKC').replace(/[\p{Cf}\u115f\u1160\u2800]|\ufe0e|\ufe0f/gu, '').trim().replace(/\s+/g, ' ').toLowerCase()
 
 /** Adds names, skipping ones already there. Stops at 40. */
 export function mergeNames(have: string[], add: string[]): string[] {
@@ -61,8 +62,9 @@ export function parseMenu(text: string): DishDraft[] {
     })
 
     let price = ''
-    line = line.replace(/(?:₹|\brs\.?|\binr)?\s*(\d[\d,]*)(?:\.\d+)?\s*(?:\/-)?[\s,;:|-]*$/i, (_, n) => {
-      price = n.replace(/,/g, '')
+    line = line.replace(/(?:₹|\brs\.?|\binr)?\s*(\d[\d,]*(?:\.\d+)?)\s*(?:\/-)?[\s,;:|-]*$/i, (_, n) => {
+      // Prices are whole rupees. Round up, so the real bill is never over the budget.
+      price = String(Math.ceil(Number(n.replace(/,/g, ''))))
       return ''
     })
     const name = line.replace(/[\s,;:|.-]+$/, '').slice(0, 40).trim()

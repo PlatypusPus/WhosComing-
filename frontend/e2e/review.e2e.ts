@@ -1,4 +1,4 @@
-// Defects found by the independent review. Each test fails until its defect is fixed.
+// Defects found by the independent review. Each one failed before its fix.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
 
 const API = process.env.VITE_API_URL ?? 'http://localhost:8000'
@@ -135,4 +135,31 @@ test('every name shown on the create page is really invited', async ({ page, req
   const { event_id } = await (await reply).json()
   const { people } = await (await request.get(`${API}/events/${event_id}`)).json()
   expect(people.map((p: { name: string }) => p.name)).toEqual(expect.arrayContaining(shown))
+})
+
+test('the organiser can free a name for a guest who changed browser', async ({ browser, page, request }) => {
+  const { id, token } = await make(request)
+  await join(page, id, 'Asha')
+  await pick(page, 'Yes')
+  await page.getByRole('button', { name: 'Save my answer' }).click()
+  await expect(page.locator('.count-number')).toHaveText('1')
+
+  const organiser = await (await browser.newContext({ viewport: { width: 360, height: 740 } })).newPage()
+  await organiser.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+    `whos-coming:${id}`, JSON.stringify({ title: 'Lunch', organiser: token }),
+  ])
+  await organiser.goto(`/e/${id}`)
+  await organiser.getByText('Someone cannot change their answer?').click()
+  await organiser.getByRole('combobox', { name: 'Name' }).selectOption('Asha')
+  await organiser.locator('.organiser').screenshot({ path: 'test-results/screens/free-name.png' })
+  await organiser.getByRole('button', { name: 'Free this name' }).click()
+  await expect(organiser.getByText('Asha can pick their name again from the link.')).toBeVisible()
+  await expect(organiser.locator('.count-number')).toHaveText('1') // the answer stays
+
+  const other = await (await browser.newContext()).newPage()
+  await join(other, id, 'Asha')
+  await answering(other, 'Asha')
+  await pick(other, 'No')
+  await other.getByRole('button', { name: 'Save my answer' }).click()
+  await expect(other.locator('.count-number')).toHaveText('0')
 })

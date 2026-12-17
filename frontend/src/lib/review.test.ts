@@ -1,4 +1,4 @@
-// Defect found by the independent review. Fails until it is fixed.
+// Defect found by the independent review. It failed before the fix.
 import { expect, test } from 'vitest'
 import { parseMenu } from './parse'
 

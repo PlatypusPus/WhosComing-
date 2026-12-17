@@ -117,6 +117,8 @@ export default function Plan({ id }: { id: string }) {
   const shown = confirmed ?? draft?.plan ?? null
   const stale = !confirmed && draft !== null && (outdated || draft.basis !== basis(event))
 
+  const title = confirmed ? 'The order is set' : shown?.status === 'ok' ? 'Here is the order' : 'Plan the order'
+
   const plan = async () => {
     setError('')
     setPlanning(true)
@@ -159,8 +161,8 @@ export default function Plan({ id }: { id: string }) {
       <TopBar />
       <div className="band">
         {event.is_sample && <p className="sample-tag">Sample event. All of it is invented.</p>}
-        <PageTitle page={`Order: ${event.title}`}>
-          {confirmed ? 'The order is set' : shown?.status === 'ok' ? 'Here is the order' : 'Plan the order'}
+        <PageTitle page={`Order: ${event.title}`} step={planning ? 'planning' : confirmed ? 'set' : shown ? 'draft' : 'start'}>
+          {title}
         </PageTitle>
         <p className="facts">
           {titleOf(event)}, {event.headcount} {event.headcount === 1 ? 'person' : 'people'} in.{' '}
@@ -168,6 +170,7 @@ export default function Plan({ id }: { id: string }) {
         </p>
         {shown?.status === 'ok' && <p className="plan-reason">{shown.reason}</p>}
       </div>
+      <p role="status" className="sr-only">{!planning && shown && `${title}. ${shown.reason}`}</p>
       <main className="page">
         {planning ? (
           <Loading what={`Working out the order for ${event.headcount}. A big group can take a few seconds.`} />

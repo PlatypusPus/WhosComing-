@@ -8,6 +8,8 @@ export interface Saved {
   me?: string
   people?: Record<string, string>
   notes?: Record<string, string>
+  /** A join that was sent but not answered yet. Sending the same token again is safe. */
+  trying?: { who: string; token: string }
   at?: number
 }
 
@@ -33,6 +35,11 @@ function parse(text: string): Saved {
 }
 
 export const recall = (id: string) => parse(raw(id))
+
+/** 256 random bits, written with letters, numbers, - and _. */
+export const newToken = () =>
+  btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
 
 export function remember(id: string, change: Saved) {
   const old = recall(id)

@@ -4,7 +4,7 @@ import { conditionSentence, namesOf, titleOf, whenText } from '../lib/format'
 import { leave } from '../lib/handoff'
 import { canEat, nameKey } from '../lib/parse'
 import { eventPath, go } from '../lib/route'
-import { remember, useSaved, type Saved } from '../lib/storage'
+import { newToken, recall, remember, useSaved, type Saved } from '../lib/storage'
 import { useEvent } from '../lib/useEvent'
 import { ErrorNote, Link, NoEvent, PageTitle, TopBar } from '../parts/Bits'
 import Figure from '../parts/Figure'
@@ -15,10 +15,10 @@ function PickName({ event, saved, refresh, done }: {
   event: EventView
   saved: Saved
   refresh: () => void
-  done: () => void
+  done: (person: string) => void
 }) {
   const mine = saved.people ?? {}
-  const free = event.people.filter((p) => !p.claimed || mine[p.id])
+  const free = event.people.filter((p) => !p.claimed || mine[p.id] || p.id === saved.trying?.who)
   const [picked, setPicked] = useState(() => (free.some((p) => p.id === saved.unlock && !mine[p.id]) ? saved.unlock! : ''))
   const [typed, setTyped] = useState('')
   const [error, setError] = useState('')
@@ -34,22 +34,30 @@ function PickName({ event, saved, refresh, done }: {
     const name = typed.trim()
     const same = adding ? event.people.find((p) => nameKey(p.name) === nameKey(name)) : choice
     if (!same && !adding) return setError('Pick your name, or add it.')
-    if (same && mine[same.id]) {
+    if (same?.claimed && mine[same.id]) {
       remember(event.id, { me: same.id, title: titleOf(event) })
-      return done()
+      return done(same.id)
     }
     setBusy(true)
+    const byId = same && (!adding || !same.claimed)
+    const who = byId ? same.id : `name:${nameKey(name)}`
+    // Saved before sending. If the reply is lost, trying again sends the same token.
+    const trying = recall(event.id).trying
+    const token = trying?.who === who ? trying.token : newToken()
+    remember(event.id, { trying: { who, token } })
     try {
-      const joined = await api.join(event.id, same && !same.claimed ? { person_id: same.id } : { name })
-      remember(event.id, { me: joined.person_id, people: { [joined.person_id]: joined.edit_token }, title: titleOf(event) })
+      const { person_id } = await api.join(event.id, byId ? { person_id: same.id } : { name }, token)
+      remember(event.id, { me: person_id, people: { [person_id]: token }, trying: undefined, title: titleOf(event) })
       refresh()
-      return done()
+      return done(person_id)
     } catch (err) {
-      setError(
-        statusOf(err) === 409
-          ? `${messageOf(err)} ${adding ? 'If you are someone else, add an initial or a last name.' : 'The list below is up to date now.'}`
-          : messageOf(err),
-      )
+      const message = messageOf(err)
+      if (statusOf(err) === 409) {
+        remember(event.id, { trying: undefined })
+        if (message.includes('already on the list')) setError(`${message} If you are someone else, add an initial or a last name.`)
+        else if (message.includes('already picked')) setError(`${message} The list is up to date now.`)
+        else setError(message)
+      } else setError(message)
       refresh()
     }
     setBusy(false)
@@ -57,7 +65,6 @@ function PickName({ event, saved, refresh, done }: {
 
   return (
     <form onSubmit={submit} className="form">
-      <ErrorNote>{error}</ErrorNote>
       <fieldset>
         <legend>Which name is yours?</legend>
         <div className="name-list">
@@ -86,7 +93,8 @@ function PickName({ event, saved, refresh, done }: {
           />
         </label>
       )}
-      <button className="button wide" disabled={busy || event.locked || (!adding && !choice)}>
+      <ErrorNote>{error}</ErrorNote>
+      <button className="button wide" aria-disabled={busy} disabled={event.locked || (!adding && !choice)}>
         {busy ? 'Saving your name' : choice ? `I am ${choice.name}` : adding ? 'Add my name' : 'Pick your name first'}
       </button>
       <p className="hint">Names already taken by someone are not shown.</p>
@@ -136,6 +144,8 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
 
   const dishes = event.menu.filter((d) => canEat(diet, d.diet))
   const onMenu = (ids: string[]) => ids.filter((id) => dishes.some((d) => d.id === id))
+  // An avoided dish is kept even if this diet rules it out, because the diet can change.
+  const stillAvoided = avoided.filter((id) => event.menu.some((d) => d.id === id))
   const needed = needs.filter((id) => others.some((p) => p.id === id))
   const sentence = conditionSentence(namesOf(needed, event.people), total)
   const food = answer === 'yes' || answer === 'if'
@@ -151,8 +161,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
     const text = note.trim()
     try {
       const found = await api.readNote(event.id, person.id, token, text, diet)
-      const avoid = onMenu(found.avoided)
-      const like = onMenu(found.liked).filter((id) => !avoid.includes(id))
+      const { liked: like, avoided: avoid } = found // never the same dish in both
       setLiked((have) => [...new Set([...have.filter((id) => !avoid.includes(id)), ...like])])
       setAvoided((have) => [...new Set([...have.filter((id) => !like.includes(id)), ...avoid])])
       if (found.hunger) setHunger(found.hunger)
@@ -188,7 +197,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
           answer,
           needs_people: answer === 'if' ? needed : [],
           needs_total: answer === 'if' ? total : 0,
-          diet, hunger, liked: onMenu(liked), avoided: onMenu(avoided),
+          diet, hunger, liked: onMenu(liked), avoided: stillAvoided,
           food_note: food ? note.trim() : '',
         })
         if (food) remember(event.id, { notes: { [person.id]: note.trim() } })
@@ -208,7 +217,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
       ? [{ key: 'hunger', text: hunger === 'large' ? 'Very hungry' : 'A little hungry', off: () => setHunger('normal') }]
       : []),
     ...onMenu(liked).map((id) => ({ key: `l-${id}`, text: `Likes ${dishName(id)}`, off: () => setLiked(liked.filter((x) => x !== id)) })),
-    ...onMenu(avoided).map((id) => ({ key: `a-${id}`, text: `Avoids ${dishName(id)}`, off: () => setAvoided(avoided.filter((x) => x !== id)) })),
+    ...stillAvoided.map((id) => ({ key: `a-${id}`, text: `Avoids ${dishName(id)}`, off: () => setAvoided(avoided.filter((x) => x !== id)) })),
   ]
 
   return (
@@ -358,7 +367,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
       )}
 
       <ErrorNote>{error}</ErrorNote>
-      <button className="button wide" disabled={busy || event.locked}>
+      <button className="button wide" aria-disabled={busy} disabled={event.locked}>
         {event.locked ? 'Answers are locked' : busy ? (unread ? 'Reading your note' : 'Saving your answer') : unread ? 'Read my note, then check' : 'Save my answer'}
       </button>
     </form>
@@ -368,11 +377,13 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
 export default function Answer({ id }: { id: string }) {
   const { event, problem, apply, refresh } = useEvent(id)
   const saved = useSaved(id)
+  // Kept by this page. Another tab can answer for someone else without changing this one.
+  const [me, setMe] = useState(() => recall(id).me)
   const [switching, setSwitching] = useState(false)
 
   if (!event || problem?.kind === 'missing') return <NoEvent problem={problem} retry={refresh} />
-  const person = event.people.find((p) => p.id === saved.me)
-  const token = saved.me ? saved.people?.[saved.me] : undefined
+  const person = event.people.find((p) => p.id === me)
+  const token = me ? saved.people?.[me] : undefined
   // A name just added shows up with the next reply from the server.
   const arriving = !switching && token && !person
 
@@ -381,7 +392,7 @@ export default function Answer({ id }: { id: string }) {
       <TopBar />
       <div className="band">
         {event.is_sample && <p className="sample-tag">Sample event. All of it is invented.</p>}
-        <PageTitle page={`Answer: ${event.title}`}>{titleOf(event)}</PageTitle>
+        <PageTitle page={`Answer: ${event.title}`} step={person && token && !switching ? person.id : 'pick'}>{titleOf(event)}</PageTitle>
         <p className="facts">
           {[whenText(event.when), event.place].filter(Boolean).join(', ')}
           <br />
@@ -401,7 +412,7 @@ export default function Answer({ id }: { id: string }) {
             apply={apply} refresh={refresh} switchName={() => setSwitching(true)}
           />
         ) : (
-          <PickName event={event} saved={saved} refresh={refresh} done={() => setSwitching(false)} />
+          <PickName event={event} saved={saved} refresh={refresh} done={(person) => { setMe(person); setSwitching(false) }} />
         )}
       </main>
       <p role="status" className={problem ? 'reconnecting' : 'sr-only'}>{problem && 'Reconnecting'}</p>

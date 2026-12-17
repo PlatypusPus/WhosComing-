@@ -28,15 +28,22 @@ export function TopBar({ children }: { children?: ReactNode }) {
 }
 
 /** Takes focus after moving between pages, so keyboards and screen readers start in the right place. */
-export function PageTitle({ children, page }: { children: string; page?: string }) {
+export function PageTitle({ children, page, step }: {
+  children: string
+  page?: string
+  /** Changes when the main part of the page is replaced, so focus is not left on something gone. */
+  step?: string
+}) {
   const ref = useRef<HTMLHeadingElement>(null)
   const text = page ?? children
   useEffect(() => {
     document.title = `${text} | Who's Coming?`
   }, [text])
+  const last = useRef(step)
   useEffect(() => {
-    if (hasMoved()) ref.current?.focus({ preventScroll: true })
-  }, [])
+    if (hasMoved() || last.current !== step) ref.current?.focus({ preventScroll: true })
+    last.current = step
+  }, [step])
   return (
     <h1 ref={ref} tabIndex={-1}>
       {children}
@@ -46,13 +53,12 @@ export function PageTitle({ children, page }: { children: string; page?: string 
 
 /** A button that cannot be pressed twice while its work is running. */
 export function ActionButton({
-  run, children, busyText, className = 'button', disabled,
+  run, children, busyText, className = 'button',
 }: {
   run: () => Promise<unknown>
   children: ReactNode
   busyText: string
   className?: string
-  disabled?: boolean
 }) {
   const [busy, setBusy] = useState(false)
   const running = useRef(false)
@@ -68,7 +74,7 @@ export function ActionButton({
     }
   }
   return (
-    <button type="button" className={className} onClick={press} disabled={disabled || busy}>
+    <button type="button" className={className} onClick={press} aria-disabled={busy}>
       {busy ? busyText : children}
     </button>
   )
@@ -136,10 +142,10 @@ export function ShareButton({
     try {
       await navigator.clipboard.writeText(link)
       setSaid('Link copied')
+      window.setTimeout(() => setSaid(''), 6000)
     } catch {
-      setSaid(`Copy this link: ${link}`)
+      setSaid(`Copy this link: ${link}`) // stays, because selecting it by hand takes time
     }
-    window.setTimeout(() => setSaid(''), 6000)
   }
   const share = async () => {
     if (copyOnly || !navigator.share) return copy()
