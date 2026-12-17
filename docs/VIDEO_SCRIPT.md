@@ -17,5 +17,6 @@ Record the app at phone size. Open a fresh sample event just before recording. S
 | 2:25 | Home page with the live link | "Who's Coming? I'm in if you're in." |
 
 ## Before filming
+- Open the live site once a minute before recording, because the first request after a quiet spell takes about 2 seconds.
 - Ask everyone at the lunch if they are happy to be filmed and named.
 - Create the real event on the phone you will keep, because only that browser can organise it.

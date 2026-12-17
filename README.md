@@ -85,6 +85,7 @@ Measured once from India against the live site on 18 December 2026. The API runs
 | --- | --- |
 | Load the website page | about 20 ms, from a nearby edge location |
 | Check for updates, or save an answer | about 0.3 seconds, nearly all of it the trip to Sydney |
+| First request after a quiet spell | about 2.3 seconds, while Lambda starts |
 | Plan an order for 10 people | about 0.4 seconds |
 | Plan an order for 40 people and 40 dishes | about 0.7 seconds for one generated event |
 

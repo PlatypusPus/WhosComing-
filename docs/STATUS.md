@@ -26,8 +26,8 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 | 1 Parallel build | Done. Agents A to E merged. 301 backend tests and 19 website tests pass |
 | 2 Join up | Done. Browser test passes with an organiser and two guests in separate sessions, plus the sample event. Screenshots checked at 360 and 1280 pixels |
 | 3 Independent review | Done. 12 defects found (1 high, 4 medium, 7 low), all fixed. 314 backend, 20 website and 10 browser tests pass |
-| 4 Deploy | Waiting for Shovn to approve. Resource list and cost: `infra/README.md` |
-| 5 Submission pack | README draft and `docs/EXPLAIN.md` written. Still needed: live link, licence, writeup, video script |
+| 4 Deploy | Deployed on 18 December 2026 with Shovn's approval: <https://main.d1rhw40mxoqzpp.amplifyapp.com>. All 10 browser tests pass against the live site. Direct links, security headers and the website-only browser rule checked. Logs read in full after testing (1,385 lines): no names, notes, tokens, event ids or addresses, and no server errors. Two real phones still to test |
+| 5 Submission pack | README, `docs/EXPLAIN.md`, MIT licence, and drafts of `docs/WRITEUP.md` and `docs/VIDEO_SCRIPT.md` written. Still needed: GitHub push, video, submission |
 
 ## Blocked
 - Bedrock model calls (see note). Not blocking the build.
@@ -37,15 +37,18 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 - Website, from `frontend/`: `npm ci`, then `npm run dev`, `npm test`, `npm run build`
 - Browser test, from `frontend/`: `npx playwright install chromium` once, then `npm run e2e`. It starts both servers. Screenshots go to `frontend/test-results/screens/`
 
-## Open decisions for Shovn
-- Approve the first deployment.
-- Licence for the public repository.
-- Guest drawings: skin tone and hair come from the name, so real guests get arbitrary looks. Keep, or switch to neutral characters before filming.
+## Waiting for Shovn
+- Test on two real phones, one of them an iPhone if possible.
+- Approve pushing to the public GitHub repository.
+- Edit the writeup and script, film, and submit.
 
 ## Known and left alone
 - If a second tab edits the menu and plans again, the first tab could confirm that newer plan within about 3 seconds without showing it first.
 - Keyword notes misread some phrases, such as "no problem with egg". The guest checks the result before saving.
-- Not tested yet: real AWS, real iPhones, Safari, screen readers. Solver speed on Lambda is not measured.
+- The first request after a quiet spell takes about 2.3 seconds. Open the site once just before filming.
+- Not tested yet: real iPhones, Safari, screen readers.
 
 ## Next command
-- After approval: `AWS_CLI=<full path to aws.exe> python scripts/deploy.py --yes`. Then repeat the browser test with `SITE_URL=<website address> npm run e2e -- flow` from `frontend/`, and test on two real phones.
+- To update the live site: `AWS_CLI=<full path to aws.exe> python scripts/deploy.py --yes`. It runs the tests first and stops if one fails.
+- To repeat the live browser test, from `frontend/`: `SITE_URL=<website address> VITE_API_URL=<API address> npm run e2e`.
+- To remove everything from AWS: `python scripts/destroy.py --yes`. Ask Shovn first.
