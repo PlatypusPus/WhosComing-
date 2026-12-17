@@ -44,6 +44,7 @@ flowchart LR
     G --> L[Lambda<br>Python, FastAPI, HiGHS solver]
     L --> D[(DynamoDB<br>events and answers)]
     L -. off by default .-> N[Bedrock, Nova Lite<br>food notes]
+    L --> P[Amazon Location Service<br>restaurant search]
     L --> W[CloudWatch<br>7-day logs]
 ```
 
@@ -53,6 +54,7 @@ flowchart LR
 | API Gateway | Limits request rate and lets only the website call the API from a browser |
 | Lambda | Costs nothing while nobody is planning a lunch, and has enough power for the solver |
 | DynamoDB | One query reads a whole event, and old events delete themselves after 30 days |
+| Amazon Location Service | Finds real restaurants by name, food or area. It gives no menus or prices, so the organiser adds the menu |
 | CloudWatch | Errors and timings, with no names, notes, tokens or event ids |
 | Bedrock | Reads food notes. Off now, because this AWS account refuses model calls |
 

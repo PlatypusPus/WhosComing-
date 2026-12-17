@@ -52,6 +52,7 @@ One DynamoDB table. All items for an event share the key `EVENT#<id>`. One item,
 | API Gateway | Public address of the API, limits request rate, allows only our website's address in browsers |
 | Lambda | Runs the Python code only when a request arrives |
 | DynamoDB | Stores events and answers |
+| Amazon Location Service | Finds restaurants for the Place box. It receives only the search words. 100 searches a day at most, because each one costs money |
 | CloudWatch | Keeps logs for 7 days, with no names, notes, tokens or event ids |
 | Bedrock | Can read food notes. Off for now, because the account refuses model calls |
 | CloudFormation | Creates all of this from one file |

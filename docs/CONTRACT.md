@@ -14,6 +14,7 @@ The exact shapes are in `backend/app/models.py`. The website copy is `frontend/s
 | `POST /events/{id}/people/{pid}/note` | `X-Edit-Token` | `NoteIn` | `NoteReading` |
 | `POST /events/{id}/order` | `X-Organiser-Token` | | `OrderPlan` |
 | `POST /demo` | | | 201 `DemoCreated` |
+| `POST /places` | | `PlaceSearch` | `PlacesFound` |
 | `GET /health` | | | `{"status": "ok"}` |
 
 ## Errors
@@ -27,7 +28,8 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 | 409 | Name already claimed or already on the list, event locked, event full, or the plan is out of date |
 | 413 | Request body over 64 KB |
 | 422 | Bad input |
-| 503 | Many people saved at once and every retry failed. Safe to try again |
+| 429 | Restaurant searches for today are used up |
+| 503 | Many people saved at once and every retry failed, or the restaurant search is not working. Safe to try again |
 
 ## Decisions added to the specification
 
@@ -47,6 +49,7 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 14. `PATCH {"free_person": id}` lets someone pick that name again, for a guest who changed phone or browser. The answer stays. The old token stops working.
 15. Names are compared without capitals, extra spaces or hidden characters. A name that shows as nothing is 422.
 16. Always show `OrderPlan.reason`. A plan can be `no_dish` with nobody listed in `people_without_dish`, when 20 of each dish is still not enough food. A plan can be `ok` with a reason saying time ran out, so it may not be the fairest or cheapest.
+17. `POST /places` finds restaurants in India from a few words. It is optional: the place can always be typed. If only an area is found, it searches again within 3 km of it. Everyone together gets 100 searches a day, counted before each call to AWS. Results are marked for storage because the chosen place is saved, and the page links to the AWS data sources, both of which AWS requires.
 
 ## Backend settings (environment variables)
 
@@ -54,6 +57,7 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 | --- | --- | --- |
 | `STORE` | `memory`, `dynamodb` | `memory` |
 | `NOTES` | `fake`, `bedrock` | `fake` |
+| `PLACES` | `fake` (invented samples), `amazon` | `fake` |
 | `TABLE_NAME` | DynamoDB table name | |
 | `MODEL_ID` | Bedrock model id | `amazon.nova-lite-v1:0` |
 | `ALLOWED_ORIGIN` | Website address for browser access | `http://localhost:5173` |

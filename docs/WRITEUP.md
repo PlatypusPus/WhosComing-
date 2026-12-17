@@ -15,7 +15,7 @@ Then it plans the order. Everyone gets enough food they can eat, the budget hold
 ## How it is built
 
 - **The decisions are code, not AI.** Conditions are solved by starting with everyone who might come and removing people whose condition fails, until nothing changes. The order is solved in five steps with the HiGHS solver, then every rule is checked again before anyone sees it.
-- **On AWS:** Amplify Hosting for the website, API Gateway and Lambda for the API, DynamoDB for events, CloudWatch for logs, and CloudFormation to create it all from one file. It is designed to cost almost nothing when nobody is using it.
+- **On AWS:** Amplify Hosting for the website, API Gateway and Lambda for the API, DynamoDB for events, Amazon Location Service to find restaurants, CloudWatch for logs, and CloudFormation to create it all from one file. It is designed to cost almost nothing when nobody is using it.
 - **AI has one small job:** turning a food note into settings the guest can check. Amazon Bedrock support is built, but the account refuses model calls, so the live app uses keyword matching and says "Read without AI".
 
 ## What was hard

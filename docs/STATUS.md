@@ -27,7 +27,8 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 | 2 Join up | Done. Browser test passes with an organiser and two guests in separate sessions, plus the sample event. Screenshots checked at 360 and 1280 pixels |
 | 3 Independent review | Done. 12 defects found (1 high, 4 medium, 7 low), all fixed. 314 backend, 20 website and 10 browser tests pass |
 | 4 Deploy | Deployed on 18 December 2026 with Shovn's approval: <https://main.d1rhw40mxoqzpp.amplifyapp.com>. All 10 browser tests pass against the live site. Direct links, security headers and the website-only browser rule checked. Logs read in full after testing (1,385 lines): no names, notes, tokens, event ids or addresses, and no server errors. Two real phones still to test |
-| 5 Submission pack | README, `docs/EXPLAIN.md`, MIT licence, and drafts of `docs/WRITEUP.md` and `docs/VIDEO_SCRIPT.md` written. Still needed: GitHub push, video, submission |
+| Restaurant search | Added on 18 December 2026 with Amazon Location Service, after Shovn chose it. Zomato does not allow apps to be built on its server. 327 backend, 20 website and 12 browser tests pass, and the 12 browser tests also pass on the live site |
+| 5 Submission pack | README, `docs/EXPLAIN.md`, MIT licence, and drafts of `docs/WRITEUP.md` and `docs/VIDEO_SCRIPT.md` written. Pushed to GitHub with Shovn's approval. Still needed: video, submission |
 
 ## Blocked
 - Bedrock model calls (see note). Not blocking the build.
@@ -39,7 +40,6 @@ Bedrock note: every model is refused, so it looks like an account-level block on
 
 ## Waiting for Shovn
 - Test on two real phones, one of them an iPhone if possible.
-- Approve pushing to the public GitHub repository.
 - Edit the writeup and script, film, and submit.
 
 ## Known and left alone

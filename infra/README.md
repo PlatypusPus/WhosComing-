@@ -11,13 +11,15 @@ Everything is in Sydney (`ap-southeast-2`), in two CloudFormation stacks. `templ
 | Amplify app and branch | Hosts the website | 0.15 per GB served, 0.023 per GB stored | 0.01 |
 | S3 bucket | Backend packages, deleted after 30 days | 0.025 per GB stored | under 0.01 |
 | Bedrock, Nova Lite (off by default) | Reads food notes | 0.063 per million input tokens, 0.252 per million output | 0.03 |
+| Amazon Location Service | Finds restaurants on the create page | 4.00 per 1,000 searches, the price for results that are saved | 0.16 |
 | Two permission sets (IAM) | The function's role, and a Bedrock policy only when it is on | free | 0 |
 
-**Total: about 0.70 dollars a month, or 0.30 with Lambda's free allowance.** This is an estimate, not a bill.
+**Total: about 0.86 dollars a month, or 0.46 with Lambda's free allowance.** This is an estimate, not a bill.
 
 ## Where the numbers come from
 - Prices: AWS Price List service, read on 17 December 2026. Tax is not included.
 - Lambda free allowance (1 million requests and 400,000 GB-seconds a month): <https://aws.amazon.com/free/serverless/>.
+- Restaurant search: price read on 18 December 2026. Light use assumes 40 searches a month. The app allows 100 a day for everyone together, so the most it can cost is 0.40 dollars a day, about 12 a month.
 - "Light use" is an assumption: 20 events a month, each open on 10 phones for 30 minutes. Checking every 3 seconds makes 120,000 requests. Also assumed: 0.1 seconds and 3 read units for each request, 0.7 KB of logs for each request, 200 page loads of 0.3 MB, and 200 notes of 800 tokens in and 300 out. None of this has been measured yet.
 
 Most of the cost is open pages checking for updates. The API accepts 20 requests a second in total, which slows a flood but does not cap the bill. The budget alert is the second guard.
