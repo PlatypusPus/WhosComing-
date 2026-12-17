@@ -18,7 +18,7 @@ The idea came from a real lunch. After a Christmas programme, someone offered to
 
 ## Try it
 
-- Live link: <https://main.d1rhw40mxoqzpp.amplifyapp.com>
+- Live link: <https://whoscoming.shov.in>
 - Open the sample event and answer as Rohan, the one person who has not replied. That one yes takes the headcount from 3 to 10.
 
 | Answer | Order |
