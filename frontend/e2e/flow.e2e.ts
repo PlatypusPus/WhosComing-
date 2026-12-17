@@ -15,7 +15,11 @@ async function look(page: Page, name: string) {
   const before = page.viewportSize()!
   for (const [width, height] of [[360, 740], [1280, 800]]) {
     await page.setViewportSize({ width, height })
-    await page.evaluate(() => document.fonts.ready)
+    await page.evaluate(async () => {
+      await document.fonts.ready
+      const ending = document.getAnimations().filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      await Promise.allSettled(ending.map((a) => a.finished))
+    })
     const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
     expect(extra, `${name} at ${width} pixels is too wide`).toBeLessThanOrEqual(0)
     await page.screenshot({ path: `test-results/screens/${name}-${width}.png`, fullPage: true })

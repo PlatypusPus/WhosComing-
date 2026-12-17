@@ -135,7 +135,7 @@ h1:focus, .reading:focus { outline: none; }
 .stage h1 { font-size: clamp(1.625rem, 7vw, 2.75rem); }
 .stage .facts { margin-top: 4px; line-height: 1.35; }
 .host-note { margin-top: 6px; line-height: 1.35; }
-.count { display: flex; align-items: flex-end; gap: 12px; margin-top: 2px; }
+.count { display: flex; align-items: flex-end; gap: 12px; margin-top: 16px; }
 .count-number {
   display: inline-block; font: 400 clamp(9.5rem, 48vw, 13rem)/.86 var(--display); letter-spacing: -.02em;
   transform-origin: 30% 80%; animation: bump .42s cubic-bezier(.3, 1.6, .5, 1);
@@ -144,7 +144,7 @@ h1:focus, .reading:focus { outline: none; }
 .count-words { padding-bottom: 16px; line-height: 1.15; }
 .count-words b { display: block; font: 400 1.75rem/1 var(--display); }
 .seats { display: grid; grid-template-columns: repeat(var(--seats), minmax(0, 1fr)); padding: 0 var(--gutter) 12px; background-clip: content-box; }
-.nobody { padding: 0 var(--gutter) 24px; font-weight: 600; }
+.nobody { padding: 10px var(--gutter) 24px; font-weight: 600; }
 .next-step {
   position: fixed; inset: auto 0 0; z-index: 10; display: grid; gap: 8px; padding: 10px var(--gutter) max(12px, env(safe-area-inset-bottom));
   background: var(--beet); color: #fff;
@@ -198,7 +198,7 @@ input[type=radio], input[type=checkbox] { flex: none; width: 22px; height: 22px;
 .menu-editor { display: grid; gap: 20px; }
 .paste { display: grid; gap: 8px; }
 .dish-rows { display: grid; gap: 20px; }
-.dish-row { display: grid; grid-template-columns: 5rem 5.4rem minmax(0, 1fr) 44px; gap: 8px; align-items: end; }
+.dish-row { display: grid; grid-template-columns: 4.5rem 4.75rem minmax(0, 1fr) 44px; gap: 6px; align-items: end; }
 .dish-row label { font-size: .9375rem; min-width: 0; }
 .dish-row input, .dish-row select { height: 50px; font-size: 1.0625rem; }
 .dish-row select { padding-inline: 8px 4px; }
@@ -346,7 +346,7 @@ small { display: block; font-size: .875rem; font-weight: 400; color: var(--beet-
   .stage::after { display: none; }
   .stage-table::after { display: block; }
   .stage-table { position: relative; margin-left: -1px; padding: 12px var(--side) 12px 0; background: var(--haldi); }
-  .count { margin-top: 18px; flex-direction: column; align-items: flex-start; gap: 0; }
+  .count { margin-top: 36px; flex-direction: column; align-items: flex-start; gap: 0; }
   .count-number { font-size: 17rem; line-height: .8; margin-bottom: -20px; }
   .next-step[data-away=true] { transform: none; }
   .next-step { transition: none; position: static; margin-top: 20px; padding: 18px; border-radius: 22px; }
