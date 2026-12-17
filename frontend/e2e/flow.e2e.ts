@@ -1,0 +1,123 @@
+import { expect, test, type Browser, type Page } from '@playwright/test'
+
+/** A separate browser session, as if on another person's phone. Fails the test on page errors. */
+async function visitor(browser: Browser) {
+  const context = await browser.newContext({ viewport: { width: 360, height: 740 } })
+  const page = await context.newPage()
+  const problems: string[] = []
+  page.on('pageerror', (e) => problems.push(e.message))
+  page.on('console', (m) => m.type() === 'error' && problems.push(m.text()))
+  return { page, problems }
+}
+
+/** Saves the screen at phone and desktop width, and checks that nothing sticks out sideways. */
+async function look(page: Page, name: string) {
+  const before = page.viewportSize()!
+  for (const [width, height] of [[360, 740], [1280, 800]]) {
+    await page.setViewportSize({ width, height })
+    await page.evaluate(() => document.fonts.ready)
+    const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
+    expect(extra, `${name} at ${width} pixels is too wide`).toBeLessThanOrEqual(0)
+    await page.screenshot({ path: `test-results/screens/${name}-${width}.png`, fullPage: true })
+  }
+  await page.setViewportSize(before)
+}
+
+const pick = (page: Page, text: string) => page.locator('label').filter({ hasText: text }).first().click()
+const count = (page: Page) => page.locator('.count-number')
+const guest = (page: Page, name: string) => page.locator('[data-pid]').filter({ hasText: name })
+
+test('two guests answer, a condition is met, and the order is planned', async ({ browser }) => {
+  const [organiser, asha, rahul] = await Promise.all([visitor(browser), visitor(browser), visitor(browser)])
+
+  await organiser.page.goto('/new')
+  await organiser.page.getByLabel('What is it?').fill('Saturday lunch')
+  await organiser.page.getByLabel('Date and time').fill('2026-12-19T13:00')
+  await organiser.page.getByLabel('Place').fill('Corner Kitchen')
+  await organiser.page.getByLabel('Who is hosting?').fill('Meera')
+  await organiser.page.getByLabel('Add names').fill('Asha, Rahul')
+  await expect(organiser.page.getByText('3 invited, counting Meera')).toBeVisible()
+  await organiser.page.getByLabel('Food budget').fill('1500')
+  await organiser.page.getByRole('button', { name: 'Use a sample menu' }).click()
+  await look(organiser.page, 'create')
+  await organiser.page.getByRole('button', { name: 'Create the event' }).click()
+  const link = (await organiser.page.locator('.invite-link').textContent())!
+  await look(organiser.page, 'created')
+  await organiser.page.getByRole('link', { name: 'Open the event' }).click()
+  await expect(count(organiser.page)).toHaveText('0')
+
+  await asha.page.goto(link)
+  await pick(asha.page, 'Asha')
+  await look(asha.page, 'pick-name')
+  await asha.page.getByRole('button', { name: 'I am Asha' }).click()
+  await pick(asha.page, "I'm in if...")
+  await pick(asha.page, 'Rahul')
+  await expect(asha.page.getByText("You're in if Rahul comes.")).toBeVisible()
+  await asha.page.getByLabel('Anything else about food?').fill('Very hungry, love paneer')
+  await asha.page.getByRole('button', { name: 'Read my note, then check' }).click()
+  await expect(asha.page.getByText('Read without AI')).toBeVisible()
+  await expect(asha.page.getByRole('button', { name: 'Remove: Likes Paneer curry' })).toBeVisible()
+  await look(asha.page, 'answer')
+  await asha.page.getByRole('button', { name: 'Save my answer' }).click()
+  await expect(guest(asha.page, 'Asha')).toContainText('Waiting for Rahul')
+  await expect(count(asha.page)).toHaveText('0')
+  await look(asha.page, 'live-waiting')
+
+  await rahul.page.goto(link)
+  await pick(rahul.page, 'Rahul')
+  await rahul.page.getByRole('button', { name: 'I am Rahul' }).click()
+  await pick(rahul.page, 'Yes')
+  await rahul.page.getByRole('button', { name: 'Save my answer' }).click()
+
+  // Nobody reloads: every open page sees both people move in.
+  for (const { page } of [rahul, asha, organiser]) {
+    await expect(count(page)).toHaveText('2')
+    await expect(guest(page, 'Asha')).toContainText('Rahul is coming')
+    await expect(guest(page, 'Asha')).toHaveAttribute('data-section', 'in')
+  }
+  await look(organiser.page, 'live-organiser')
+
+  await organiser.page.locator('.organiser').getByRole('link', { name: 'Plan the order' }).click()
+  await organiser.page.getByRole('button', { name: 'Plan the order' }).click()
+  await expect(organiser.page.getByRole('heading', { name: 'Here is the order' })).toBeVisible()
+  await look(organiser.page, 'plan')
+
+  await asha.page.goto(link.replace('/answer', '/plan'))
+  await expect(asha.page.getByRole('heading', { name: 'The order is not confirmed yet' })).toBeVisible()
+  await look(asha.page, 'plan-guest-waiting')
+  await organiser.page.getByRole('button', { name: 'Confirm plan' }).click()
+  await expect(organiser.page.getByRole('heading', { name: 'The order is set' })).toBeVisible()
+  await expect(asha.page.getByRole('heading', { name: 'The order is set' })).toBeVisible()
+
+  await rahul.page.goto(link)
+  await expect(rahul.page.getByRole('button', { name: 'Answers are locked' })).toBeDisabled()
+
+  for (const { problems } of [organiser, asha, rahul]) expect(problems).toEqual([])
+})
+
+test('one yes fills the table in the sample event', async ({ browser }) => {
+  const { page, problems } = await visitor(browser)
+  await page.goto('/')
+  await look(page, 'home')
+  await page.getByRole('button', { name: 'Try the sample event' }).click()
+  await expect(page.getByText('Sample event. All of it is invented.')).toBeVisible()
+  await expect(count(page)).toHaveText('3')
+  await look(page, 'sample-before')
+
+  await page.getByRole('link', { name: 'Answer as Rohan' }).click()
+  await page.getByRole('button', { name: 'I am Rohan' }).click()
+  await pick(page, 'Yes')
+  await page.getByRole('button', { name: 'Save my answer' }).click()
+  await expect(count(page)).toHaveText('3') // starts from before the answer, then people walk in
+  await expect(count(page)).toHaveText('10')
+  await expect(guest(page, 'Tara')).toContainText('Kabir is not coming')
+
+  await page.getByRole('link', { name: 'Plan the order' }).first().click()
+  await page.getByRole('button', { name: 'Plan the order' }).click()
+  await expect(page.getByRole('heading', { name: 'Here is the order' })).toBeVisible()
+  await look(page, 'sample-plan')
+  await page.getByRole('link', { name: 'Back to the event' }).click()
+  await expect(count(page)).toHaveText('10')
+  await look(page, 'sample-after')
+  expect(problems).toEqual([])
+})
