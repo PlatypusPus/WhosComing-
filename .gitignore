@@ -1,0 +1,28 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+.aws/
+.claude/settings.local.json
+samconfig.toml
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+.aws-sam/
+build/
+
+# Node
+node_modules/
+dist/
+*.local
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
