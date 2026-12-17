@@ -15,15 +15,26 @@ Updated: 17 December 2026
 
 Bedrock note: Nova Lite in Sydney is only offered through cross-region inference profiles. Every model, including ones that run directly in Sydney, is refused, so it looks like an account-level block on the Free plan, not a model choice. The app uses the keyword fallback (handover section 6.3). Check later whether the Free plan supported services list includes Bedrock. Do not upgrade the plan.
 
-## Done
-- Repository started with `.gitignore`.
-- `CLAUDE.md` with project rules and AWS starter rules (help level MEDIUM).
+## Where the plan lives
+- `docs/SPEC.md`: product specification. `docs/CONTRACT.md`: API contract and decisions added while building.
+- `docs/HANDOVER.local.md`: full handover with phases and stop points. Ignored by Git because it has private planning notes.
 
-## In progress
-- Section 3 complete. Waiting for Claude Code restart.
+## Phases
+| Phase | State |
+| --- | --- |
+| 0 Foundation | Done. Backend health check answers, website shows sample data |
+| 1 Parallel build | In progress. Agents A to E, one Git worktree each |
+| 2 Join up | Not started |
+| 3 Independent review | Not started. Stop before deploying |
+| 4 Deploy | Needs Shovn's approval |
+| 5 Submission pack | Not started |
 
 ## Blocked
 - Bedrock model calls (see note). Not blocking the build.
 
+## Run locally
+- Backend, from `backend/`: `uv venv --python 3.13 .venv`, `uv pip install --python .venv -r requirements-dev.txt`, then `.venv/Scripts/python -m pytest` or `.venv/Scripts/python -m uvicorn app.main:app --port 8000`
+- Website, from `frontend/`: `npm ci`, then `npm run dev`, `npm test`, `npm run build`
+
 ## Next command
-- If the toolkit is set up and Claude Code was restarted: begin Phase 0 (foundation), then Phases 1 to 3, then stop before deploying.
+- `git worktree list` and `git branch` show the Phase 1 branches. Read each change, merge one at a time, and run all tests after each merge.
