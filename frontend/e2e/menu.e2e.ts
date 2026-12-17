@@ -1,0 +1,37 @@
+import { expect, test } from '@playwright/test'
+import { next, planAndPlace } from './create'
+
+test('a half-finished event survives a reload, and dishes are edited on the menu card', async ({ page }) => {
+  await page.setViewportSize({ width: 360, height: 740 })
+  await planAndPlace(page, 'Lunch', 'Corner Kitchen')
+  await page.getByLabel('Who is hosting?').fill('Meera')
+  await next(page)
+  await next(page)
+  const box = page.getByLabel('Type or paste dishes')
+  await box.fill('Paneer curry 220 veg\nHouse special 300')
+  await page.getByRole('button', { name: 'Create the event' }).click() // refused: the dishes are not added yet
+  await expect(page.getByRole('heading', { name: 'What is on the menu?' })).toBeVisible()
+  await page.getByRole('button', { name: 'Add these dishes' }).click()
+  await expect(page.getByText('1 still needs a price or a diet.')).toBeVisible()
+
+  await page.reload() // what a phone does after the organiser visits another app
+  await expect(page.locator('.facts')).toContainText('Lunch')
+  await expect(page.getByLabel('Dish', { exact: true })).toHaveValue('House special')
+  await page.getByRole('button', { name: 'Done' }).click() // refused: no diet yet
+  await page.getByLabel('Diet').selectOption('jain')
+  await page.getByRole('button', { name: 'Done' }).click()
+  const dish = page.getByRole('button', { name: /House special.*Jain/ })
+  await expect(dish).toBeFocused()
+  await page.screenshot({ path: 'test-results/screens/menu-card-360.png', fullPage: true })
+
+  await dish.click()
+  await expect(page.getByLabel('Dish', { exact: true })).toBeFocused()
+  await page.getByLabel('Price').fill('310')
+  await page.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('button', { name: /House special.*₹310/ })).toBeVisible()
+  await page.getByRole('button', { name: 'Create the event' }).click()
+  await expect(page.getByRole('link', { name: 'Send on WhatsApp' })).toHaveAttribute('href', /^https:\/\/wa\.me\/\?text=Lunch.*%2Fanswer$/)
+
+  await page.goto('/new') // a finished event is not offered again
+  await expect(page.getByLabel('What is it?')).toHaveValue('')
+})

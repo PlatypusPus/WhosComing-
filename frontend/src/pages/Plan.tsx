@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { api, messageOf, statusOf } from '../api'
-import { likedText, list, namesOf, portions, quantity, rupees, titleOf } from '../lib/format'
+import { likedText, list, namesOf, orderText, portions, quantity, rupees, titleOf } from '../lib/format'
 import { eventPath } from '../lib/route'
 import { useSaved } from '../lib/storage'
 import { useEvent } from '../lib/useEvent'
-import { ActionButton, ErrorNote, Link, Loading, NoEvent, PageTitle, TopBar } from '../parts/Bits'
+import { ActionButton, CopyButton, ErrorNote, Link, Loading, NoEvent, PageTitle, TopBar } from '../parts/Bits'
 import Figure from '../parts/Figure'
 import { Plates } from '../parts/Food'
 import type { EventView, OrderPlan } from '../types'
@@ -219,6 +219,7 @@ export default function Plan({ id }: { id: string }) {
               <div className="plan-actions">
                 {confirmed && organiser && (
                   <div className="button-row">
+                    <CopyButton text={orderText(event.when, confirmed)} done="Order copied">Copy the order for the restaurant</CopyButton>
                     <ActionButton className="button quiet" run={unlock} busyText="Unlocking">Unlock to change the plan</ActionButton>
                   </div>
                 )}

@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState, type ClipboardEvent, type FormEvent } from 'react'
 import { api, messageOf } from '../api'
-import { list, whenText } from '../lib/format'
+import { today } from '../lib/calendar'
+import { clearDraft, useDraft } from '../lib/draft'
+import { inviteText, list, whenText } from '../lib/format'
 import { budgetOf, type Money } from '../lib/money'
 import { isBlank, mergeNames, nameKey, parseNames, toDish, type DishDraft } from '../lib/parse'
 import { eventPath, inviteLink, markMoved } from '../lib/route'
@@ -22,17 +24,33 @@ const STEPS = [
 const TITLES = ['Lunch', 'Dinner', 'Birthday treat', 'Team lunch']
 const SEATS = 8
 
-function Ready({ id, title }: { id: string; title: string }) {
+interface ReadyProps {
+  id: string
+  title: string
+  when: string
+  place: string
+  names: string[]
+  host: string
+}
+
+function Ready({ id, title, when, place, names, host }: ReadyProps) {
+  const text = inviteText(title, when, place, inviteLink(id))
   return (
     <>
       <TopBar />
-      <main className="page message-page">
-        <PageTitle page="Event ready">Your event is ready</PageTitle>
-        <p>Send this link to everyone invited to {title}. They open it, pick their name and answer.</p>
+      <div className="band laying-band">
+        <PageTitle page="Event ready">The table is set</PageTitle>
+        <p className="facts">{[title, whenText(when), place].filter(Boolean).join(', ')}</p>
+        <Table names={names} host={host} />
+      </div>
+      <main className="page message-page ready">
+        <h2>Now invite {names.length > 1 ? 'everyone' : 'your guests'}</h2>
+        <p>Send this link to your group. They open it, pick their name and answer.</p>
         <p className="invite-link">{inviteLink(id)}</p>
         <div className="button-row">
-          <ShareButton id={id} title={title} copyOnly className="button">Copy link</ShareButton>
-          {'share' in navigator && <ShareButton id={id} title={title}>Share link</ShareButton>}
+          <a className="button" href={`https://wa.me/?text=${encodeURIComponent(text)}`} target="_blank" rel="noreferrer">Send on WhatsApp</a>
+          <ShareButton id={id} title={title} copyOnly>Copy link</ShareButton>
+          {'share' in navigator && <ShareButton id={id} title={title}>Share another way</ShareButton>}
         </div>
         <p>
           <Link to={eventPath(id)} className="text-link">Open the event</Link>
@@ -58,21 +76,26 @@ function Table({ names, host }: { names: string[]; host: string }) {
 }
 
 export default function Create() {
-  const [step, setStep] = useState(0)
-  const [reached, setReached] = useState(0)
-  const [made, setMade] = useState<{ id: string; title: string } | null>(null)
-  const [title, setTitle] = useState('')
-  const [day, setDay] = useState('')
-  const [time, setTime] = useState('13:00')
-  const [place, setPlace] = useState('')
-  const [host, setHost] = useState('')
-  const [eating, setEating] = useState(true)
-  const [treating, setTreating] = useState(false)
-  const [note, setNote] = useState('')
-  const [names, setNames] = useState<string[]>([])
+  const [round, setRound] = useState(0)
+  return <Steps key={round} startAgain={() => { clearDraft(); setRound(round + 1); window.scrollTo(0, 0) }} />
+}
+
+function Steps({ startAgain }: { startAgain: () => void }) {
+  const [step, setStep] = useDraft('step', 0)
+  const [reached, setReached] = useDraft('reached', 0)
+  const [made, setMade] = useState<ReadyProps | null>(null)
+  const [title, setTitle] = useDraft('title', '')
+  const [savedDay, setDay] = useDraft('day', '')
+  const [time, setTime] = useDraft('time', '13:00')
+  const [place, setPlace] = useDraft('place', '')
+  const [host, setHost] = useDraft('host', '')
+  const [eating, setEating] = useDraft('eating', true)
+  const [treating, setTreating] = useDraft('treating', false)
+  const [note, setNote] = useDraft('note', '')
+  const [names, setNames] = useDraft<string[]>('names', [])
   const [typed, setTyped] = useState('')
-  const [money, setMoney] = useState<Money>({ budget: '', each: 300, people: null, tax: '5', fee: '0' })
-  const [menu, setMenu] = useState<DishDraft[]>([])
+  const [money, setMoney] = useDraft<Money>('money', { budget: '', each: 300, people: null, tax: '5', fee: '0' })
+  const [menu, setMenu] = useDraft<DishDraft[]>('menu', [])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
@@ -82,7 +105,7 @@ export default function Create() {
     const back = (e: PopStateEvent) => setStep(Math.min(Number(e.state?.step) || 0, STEPS.length - 1))
     window.addEventListener('popstate', back)
     return () => window.removeEventListener('popstate', back)
-  }, [])
+  }, [setStep])
   const goTo = (next: number) => {
     window.history.pushState({ step: next }, '')
     setError('')
@@ -90,6 +113,7 @@ export default function Create() {
     setReached((r) => Math.max(r, next))
     window.scrollTo(0, 0)
   }
+  const day = savedDay >= today() ? savedDay : '' // a day can pass while a tab stays open
   const when = day && `${day}T${time}`
 
   const addNames = (text: string) => {
@@ -130,7 +154,8 @@ export default function Create() {
       remember(created.event_id, { title: title.trim(), organiser: created.organiser_token })
       window.scrollTo(0, 0)
       markMoved()
-      setMade({ id: created.event_id, title: title.trim() })
+      clearDraft()
+      setMade({ id: created.event_id, title: title.trim(), when, place: place.trim(), names: coming, host: hostName })
     } catch (err) {
       setError(messageOf(err))
     }
@@ -180,6 +205,7 @@ export default function Create() {
                 <h2>What time?</h2>
                 <TimePicker value={time} onChange={setTime} />
               </section>
+              {reached > 0 && <button type="button" className="text-link start-again" onClick={startAgain}>Clear everything and start again</button>}
             </>
           )}
 

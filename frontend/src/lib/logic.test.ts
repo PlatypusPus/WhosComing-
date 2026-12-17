@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { EventView, PersonView } from '../types'
+import type { EventView, OrderPlan, PersonView } from '../types'
 import { arrivalWaves, receive, step, still } from './arrivals'
-import { conditionSentence, portions, quantity, rupees, whenText } from './format'
+import { conditionSentence, inviteText, orderText, portions, quantity, rupees, whenText } from './format'
 import { canEat, mergeNames, parseMenu, parseNames } from './parse'
 
 describe('format', () => {
@@ -10,6 +10,15 @@ describe('format', () => {
     expect(portions(4)).toBe('1 portion')
     expect(portions(2)).toBe('half a portion')
     expect(portions(6)).toBe('1½ portions')
+  })
+  it('writes the invitation and the order as messages', () => {
+    expect(inviteText('Lunch', '2026-12-19T13:00', 'Corner Kitchen', 'https://x.test/e/1')).toBe(
+      'Lunch, Sat 19 Dec, 1:00 pm, Corner Kitchen. Are you coming? Open this, pick your name and answer: https://x.test/e/1',
+    )
+    const lines = [{ dish_id: 'a', name: 'Dal rice', count: 2, cost_paise: 24000 }]
+    expect(orderText('2026-12-19T13:00', { lines } as OrderPlan)).toBe(
+      'Hello, I would like to order for Sat 19 Dec, 1:00 pm:\n2 x Dal rice\nPlease tell me the total.',
+    )
   })
   it('writes paise as rupees', () => {
     expect(rupees(134400)).toBe('₹1,344')

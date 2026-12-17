@@ -152,6 +152,36 @@ export function NoEvent({ problem, retry }: { problem: Problem | null; retry: ()
   )
 }
 
+/** Copies text and says so. If copying is blocked, it shows the text to copy by hand. */
+function useCopy() {
+  const [said, setSaid] = useState('')
+  const copy = async (text: string, done: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setSaid(done)
+      window.setTimeout(() => setSaid(''), 6000)
+    } catch {
+      setSaid(`Copy this: ${text}`) // stays, because selecting it by hand takes time
+    }
+  }
+  return [said, copy] as const
+}
+
+export function CopyButton({ text, done, children, className = 'button' }: {
+  text: string
+  done: string
+  children: ReactNode
+  className?: string
+}) {
+  const [said, copy] = useCopy()
+  return (
+    <span className="share">
+      <button type="button" className={className} onClick={() => copy(text, done)}>{children}</button>
+      <span role="status" className={said ? 'toast left' : 'sr-only'}>{said}</span>
+    </span>
+  )
+}
+
 export function ShareButton({
   id, title, copyOnly, children = 'Share link', className = 'button quiet',
 }: {
@@ -161,17 +191,9 @@ export function ShareButton({
   children?: ReactNode
   className?: string
 }) {
-  const [said, setSaid] = useState('')
+  const [said, copyText] = useCopy()
   const link = inviteLink(id)
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(link)
-      setSaid('Link copied')
-      window.setTimeout(() => setSaid(''), 6000)
-    } catch {
-      setSaid(`Copy this link: ${link}`) // stays, because selecting it by hand takes time
-    }
-  }
+  const copy = () => copyText(link, 'Link copied')
   const share = async () => {
     if (copyOnly || !navigator.share) return copy()
     try {

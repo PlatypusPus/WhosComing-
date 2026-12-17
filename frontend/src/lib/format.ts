@@ -1,5 +1,5 @@
 // Numbers and dates written the way people say them.
-import type { EventView, PersonView } from '../types'
+import type { EventView, OrderPlan, PersonView } from '../types'
 
 const FRACTION = ['', '¼', '½', '¾']
 
@@ -37,6 +37,14 @@ export function whenText(when: string): string {
   const time = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
   return `${day}, ${time.toLowerCase()}`
 }
+
+/** The message people send with the link. */
+export const inviteText = (title: string, when: string, place: string, link: string) =>
+  `${[title, whenText(when), place].filter(Boolean).join(', ')}. Are you coming? Open this, pick your name and answer: ${link}`
+
+/** What the organiser sends to the restaurant. No guest names, because the restaurant does not need them. */
+export const orderText = (when: string, plan: OrderPlan) =>
+  [`Hello, I would like to order${when ? ` for ${whenText(when)}` : ''}:`, ...plan.lines.map((l) => `${l.count} x ${l.name}`), 'Please tell me the total.'].join('\n')
 
 export function list(names: string[]): string {
   if (names.length < 2) return names[0] ?? ''

@@ -99,6 +99,11 @@ test('two guests answer, a condition is met, and the order is planned', async ({
   await look(asha.page, 'plan-guest-waiting')
   await organiser.page.getByRole('button', { name: 'Confirm plan' }).click()
   await expect(organiser.page.getByRole('heading', { name: 'The order is set' })).toBeVisible()
+  await organiser.page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await organiser.page.getByRole('button', { name: 'Copy the order for the restaurant' }).click()
+  await expect(organiser.page.getByText('Order copied')).toBeVisible()
+  expect(await organiser.page.evaluate(() => navigator.clipboard.readText())).toContain('1 x Paneer curry')
+  await look(organiser.page, 'plan-set')
   await expect(asha.page.getByRole('heading', { name: 'The order is set' })).toBeVisible()
 
   await rahul.page.goto(link)

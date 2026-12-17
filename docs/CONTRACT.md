@@ -68,4 +68,5 @@ The Lambda handler is `app.main.handler`. `boto3` comes from the Lambda runtime 
 
 - Addresses: `/`, `/new`, `/e/{id}`, `/e/{id}/answer`, `/e/{id}/plan`.
 - `VITE_API_URL` sets the API address, default `http://localhost:8000`. `VITE_FAKE=1` uses built-in sample data and no API.
+- A half-finished event is kept in the tab (session storage) until it is created, cleared or the tab closes. It is not sent anywhere.
 - Tokens live in browser storage, keyed by event id. They never appear in an address.
