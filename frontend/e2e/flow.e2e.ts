@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { next, planAndPlace } from './create'
+import { moveTo, next, planAndPlace } from './create'
 
 /** A separate browser session, as if on another person's phone. Fails the test on page errors. */
 async function visitor(browser: Browser) {
@@ -64,6 +64,7 @@ test('two guests answer, a condition is met, and the order is planned', async ({
   await pick(asha.page, "I'm in if...")
   await pick(asha.page, 'Rahul')
   await expect(asha.page.getByText("You're in if Rahul comes.")).toBeVisible()
+  await moveTo(asha.page, asha.page.getByLabel('Anything else about food?'))
   await asha.page.getByLabel('Anything else about food?').fill('Very hungry, love paneer')
   await asha.page.getByRole('button', { name: 'Read my note, then check' }).click()
   await expect(asha.page.getByText('Read without AI')).toBeVisible()
@@ -78,6 +79,7 @@ test('two guests answer, a condition is met, and the order is planned', async ({
   await pick(rahul.page, 'Rahul')
   await rahul.page.getByRole('button', { name: 'I am Rahul' }).click()
   await pick(rahul.page, 'Yes')
+  await moveTo(rahul.page, rahul.page.getByRole('button', { name: 'Save my answer' }))
   await rahul.page.getByRole('button', { name: 'Save my answer' }).click()
 
   // Nobody reloads: every open page sees both people move in.
@@ -127,6 +129,7 @@ test('one yes fills the table in the sample event', async ({ browser }) => {
   await page.getByRole('link', { name: 'Answer as Rohan' }).click()
   await page.getByRole('button', { name: 'I am Rohan' }).click()
   await pick(page, 'Yes')
+  await moveTo(page, page.getByRole('button', { name: 'Save my answer' }))
   await page.getByRole('button', { name: 'Save my answer' }).click()
   await expect(count(page)).toHaveText('3') // starts from before the answer, then people walk in
   await expect(count(page)).toHaveText('10')

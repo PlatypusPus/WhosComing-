@@ -1,6 +1,6 @@
 // Defects found by the independent review. Each one failed before its fix.
 import { expect, test, type APIRequestContext, type Page } from '@playwright/test'
-import { next, planAndPlace } from './create'
+import { moveTo, next, planAndPlace } from './create'
 
 const API = process.env.VITE_API_URL ?? 'http://localhost:8000'
 const MENU = [
@@ -59,6 +59,7 @@ test('picking a name in one tab does not change who another tab is answering for
   const [first, second] = [await context.newPage(), await context.newPage()]
   await join(first, id, 'Asha')
   await pick(first, 'Yes')
+  await moveTo(first, first.getByLabel('Anything else about food?'))
   await first.getByLabel('Anything else about food?').fill('typed by Asha')
   await second.goto(`/e/${id}/answer`)
   await second.getByRole('button', { name: 'Not you?' }).click()
@@ -90,11 +91,15 @@ test('changing diet does not lose what the note said to avoid', async ({ page, r
   const { id, view } = await make(request)
   await join(page, id, 'Asha')
   await pick(page, 'Yes')
+  await moveTo(page, page.getByText('No meat or egg'))
   await pick(page, 'No meat or egg')
+  await moveTo(page, page.getByLabel('Anything else about food?'))
   await page.getByLabel('Anything else about food?').fill('no egg')
   await page.getByRole('button', { name: 'Read my note' }).click()
   await expect(page.locator('.reading')).toBeVisible()
+  await moveTo(page, page.getByText('I eat meat'), 'Back')
   await pick(page, 'I eat meat')
+  await moveTo(page, page.getByLabel('Anything else about food?'))
   const again = page.getByRole('button', { name: 'Read my note' })
   if (await again.isVisible()) await again.click() // reading the note again is also a fine fix
   await page.getByRole('button', { name: 'Save my answer' }).click()
@@ -111,6 +116,7 @@ test('keyboard focus is kept when part of a page is replaced', async ({ page, re
   await answering(page, 'Asha')
   expect.soft(await focusIsLost(page), 'after picking a name').toBe(false)
   await pick(page, 'Yes')
+  await moveTo(page, page.getByRole('button', { name: 'Save my answer' }))
   await page.getByRole('button', { name: 'Save my answer' }).click()
   await expect(page.locator('.count-number')).toHaveText('1')
   await page.getByRole('button', { name: 'Lock answers' }).click()
@@ -140,6 +146,7 @@ test('the organiser can free a name for a guest who changed browser', async ({ b
   const { id, token } = await make(request)
   await join(page, id, 'Asha')
   await pick(page, 'Yes')
+  await moveTo(page, page.getByRole('button', { name: 'Save my answer' }))
   await page.getByRole('button', { name: 'Save my answer' }).click()
   await expect(page.locator('.count-number')).toHaveText('1')
 

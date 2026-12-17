@@ -149,6 +149,18 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
   const needed = needs.filter((id) => others.some((p) => p.id === id))
   const sentence = conditionSentence(namesOf(needed, event.people), total)
   const food = answer === 'yes' || answer === 'if'
+  // One question a screen. Saying no needs only the first.
+  const screens = ['coming', ...(food ? ['eat', ...(event.menu.length ? ['like'] : []), 'note'] : [])]
+  const [at, setAt] = useState(0)
+  const [dir, setDir] = useState<'on' | 'back'>('on')
+  const screen = screens[Math.min(at, screens.length - 1)]
+  const last = screen === screens[screens.length - 1]
+  const move = (by: number) => {
+    setDir(by < 0 ? 'back' : 'on')
+    setError('')
+    setAt(screens.indexOf(screen) + by)
+    window.scrollTo(0, 0)
+  }
   const unread = food && note.trim() !== '' && note.trim() !== read
 
   const mark = (id: string, kind: 'like' | 'avoid') => {
@@ -189,6 +201,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
     setError('')
     if (!answer) return setError('Choose yes, no, or "I\'m in if".')
     if (answer === 'if' && !sentence) return setError('Choose at least one person, or a minimum number.')
+    if (!last) return move(1)
     setBusy(true)
     if (unread) await readNote()
     else
@@ -228,7 +241,8 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
         <button type="button" className="text-link" onClick={switchName}>Not you?</button>
       </p>
 
-      <fieldset>
+      <div key={screen} className="step-body" data-dir={dir}>
+      {screen === 'coming' && <fieldset>
         <legend>Are you coming?</legend>
         <div className="big-choices">
           {([['yes', 'Yes'], ['no', 'No'], ['if', "I'm in if..."]] as const).map(([value, text]) => (
@@ -238,9 +252,9 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
             </label>
           ))}
         </div>
-      </fieldset>
+      </fieldset>}
 
-      {answer === 'if' && (
+      {screen === 'coming' && answer === 'if' && (
         <section className="condition" aria-label="Your condition">
           {others.length > 0 && (
             <fieldset>
@@ -277,7 +291,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
         </section>
       )}
 
-      {food && (
+      {screen === 'eat' && (
         <>
           <fieldset>
             <legend>What do you eat?</legend>
@@ -304,8 +318,10 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
               ))}
             </div>
           </fieldset>
+        </>
+      )}
 
-          {event.menu.length > 0 && (
+      {screen === 'like' && (
             <fieldset>
               <legend>What do you like?</legend>
               <p className="hint">Mark as many as you want. You will not be given a dish you avoid.</p>
@@ -324,8 +340,9 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
                 <p className="notice">No dish on this menu suits that diet. Tell {event.host_name} so they can add one.</p>
               )}
             </fieldset>
-          )}
+      )}
 
+      {screen === 'note' && (
           <section>
             <label>
               <span>Anything else about food? <span className="soft">(optional)</span></span>
@@ -358,13 +375,16 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
               </div>
             )}
           </section>
-        </>
       )}
+      </div>
 
       <ErrorNote>{error}</ErrorNote>
-      <button className="button wide" aria-disabled={busy} disabled={event.locked}>
-        {event.locked ? 'Answers are locked' : busy ? (unread ? 'Reading your note' : 'Saving your answer') : unread ? 'Read my note, then check' : 'Save my answer'}
+      <div className="step-buttons">
+      {at > 0 && screen !== 'coming' && <button type="button" className="button quiet" onClick={() => move(-1)}>Back</button>}
+      <button className="button" aria-disabled={busy} disabled={event.locked}>
+        {event.locked ? 'Answers are locked' : !last ? 'Next' : busy ? (unread ? 'Reading your note' : 'Saving your answer') : unread ? 'Read my note, then check' : 'Save my answer'}
       </button>
+      </div>
     </form>
   )
 }
@@ -383,7 +403,7 @@ export default function Answer({ id }: { id: string }) {
   const arriving = !switching && token && !person
 
   return (
-    <>
+    <div className="one-view">
       <TopBar />
       <div className="band">
         {event.is_sample && <p className="sample-tag">Sample event. All of it is invented.</p>}
@@ -411,6 +431,6 @@ export default function Answer({ id }: { id: string }) {
         )}
       </main>
       <p role="status" className={problem ? 'reconnecting' : 'sr-only'}>{problem && 'Reconnecting'}</p>
-    </>
+    </div>
   )
 }

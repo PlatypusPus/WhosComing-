@@ -1,6 +1,14 @@
-import type { Page } from '@playwright/test'
+import { expect, type Locator, type Page } from '@playwright/test'
 
 export const next = (page: Page) => page.getByRole('button', { name: 'Next', exact: true }).click()
+
+/** The guest page asks one question a screen. Presses Next, or Back, until the target shows. */
+export async function moveTo(page: Page, target: Locator, button: 'Next' | 'Back' = 'Next') {
+  await expect(async () => {
+    if (!(await target.isVisible())) await page.getByRole('button', { name: button, exact: true }).click()
+    await expect(target).toBeVisible({ timeout: 500 })
+  }).toPass({ timeout: 10_000 })
+}
 
 /** Answers the first two questions. Uses next month, so the day is never in the past. */
 export async function planAndPlace(page: Page, title: string, place: string) {
