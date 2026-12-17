@@ -18,6 +18,11 @@ Parameters:
     Default: ""
     AllowedPattern: "^$|^https?://[^/*]+$"
     Description: Address allowed to call the API from a browser, without a final slash. Leave empty to use this stack's own website.
+  DomainName:
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^[a-z0-9.-]+$"
+    Description: Own address for the website, such as whoscoming.example.com. Leave empty for only the Amplify address.
   NotesMode:
     Type: String
     Default: fake
@@ -33,6 +38,7 @@ Parameters:
 
 Conditions:
   UseOwnWebsite: !Equals [!Ref AllowedOrigin, ""]
+  UseDomain: !Not [!Equals [!Ref DomainName, ""]]
   UseBedrock: !Equals [!Ref NotesMode, bedrock]
   UseInferenceProfile: !Equals [!Ref ModelId, "apac.amazon.nova-lite-v1:0"]
 
@@ -159,6 +165,8 @@ Resources:
             - UseOwnWebsite
             - !Sub "https://main.${WebsiteApp.DefaultDomain}"
             - !Ref AllowedOrigin
+          # The Amplify address keeps working too, so links already sent do not break.
+          - !If [UseDomain, !Sub "https://${DomainName}", !Ref AWS::NoValue]
         AllowMethods: [GET, POST, PUT, PATCH]
         AllowHeaders: [content-type, x-organiser-token, x-edit-token]
         MaxAge: 3600
@@ -233,6 +241,16 @@ Resources:
       BranchName: main # also the first part of the website address
       Stage: PRODUCTION
       EnableAutoBuild: false
+
+  # Whoever runs the domain adds two CNAME records by hand. See infra/README.md.
+  WebsiteDomain:
+    Type: AWS::Amplify::Domain
+    Condition: UseDomain
+    Properties:
+      AppId: !GetAtt WebsiteApp.AppId
+      DomainName: !Ref DomainName
+      SubDomainSettings:
+        - { Prefix: "", BranchName: !GetAtt WebsiteBranch.BranchName }
 
 Outputs:
   ApiUrl:

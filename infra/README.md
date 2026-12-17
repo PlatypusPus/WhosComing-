@@ -24,6 +24,13 @@ Everything is in Sydney (`ap-southeast-2`), in two CloudFormation stacks. `templ
 
 Most of the cost is open pages checking for updates. The API accepts 20 requests a second in total, which slows a flood but does not cap the bill. The budget alert is the second guard.
 
+## Own website address
+`python scripts/deploy.py --yes --domain whoscoming.shov.in` connects the address. Later deployments remember it. The Amplify address keeps working. There is no extra charge for the address or its certificate.
+
+Whoever runs the domain then adds two CNAME records, both shown by `aws amplify get-domain-association --app-id <id> --domain-name <address>`: one proves ownership, the other points the address at the website. On Cloudflare, set both to "DNS only". Keep both records, because the certificate is renewed with the first one.
+
+An organiser's permission is saved in the browser for one address. So an event made on the Amplify address can only be organised there.
+
 ## Commands
 These work without `make`. They need Python, uv, Node.js and the AWS command line. If `aws` is not on PATH, set `AWS_CLI` to its full path.
 

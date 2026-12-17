@@ -50,6 +50,7 @@ def main():
     parser = option_parser(__doc__)
     parser.add_argument("--notes", choices=["fake", "bedrock"], default="fake",
                         help="how food notes are read (default: fake, no AI)")  # fmt: skip
+    parser.add_argument("--domain", help="own website address. Remembered by later deployments")
     options = parser.parse_args()
     print(f"""This will use profile {options.profile} in {options.region} to:
   1. run all tests and check the templates, and stop if anything fails
@@ -74,7 +75,8 @@ The resources are listed in infra/README.md.""")
     aws("cloudformation", "package", "--template-file", ROOT / "infra/template.yaml",
         "--s3-bucket", bucket, "--output-template-file", packaged)  # fmt: skip
     deploy_stack(aws, MAIN_STACK, packaged, "--capabilities", "CAPABILITY_IAM",
-                 "--parameter-overrides", f"NotesMode={options.notes}")  # fmt: skip
+                 "--parameter-overrides", f"NotesMode={options.notes}",
+                 *([f"DomainName={options.domain}"] if options.domain else []))  # fmt: skip
 
     outputs = aws.outputs(MAIN_STACK)
     build_website(outputs["ApiUrl"])
