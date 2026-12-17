@@ -2,7 +2,14 @@
 
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    AfterValidator,
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
 MAX_PEOPLE = 40
 MAX_DISHES = 40
@@ -21,7 +28,12 @@ DishIds = Annotated[list[Id], Field(max_length=MAX_DISHES)]
 
 
 class Strict(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="forbid", allow_inf_nan=False)
+
+
+def name_key(name: str) -> str:
+    """Two names are the same if only capitals or spaces differ."""
+    return " ".join(name.split()).casefold()
 
 
 # Stored records
@@ -107,6 +119,22 @@ class Event(Strict):
 # Requests
 
 
+def unique_names(names: list[str]) -> list[str]:
+    if len({name_key(name) for name in names}) < len(names):
+        raise ValueError("Each name can only be on the list once")
+    return names
+
+
+def unique_dishes(menu: list[Dish]) -> list[Dish]:
+    if len({dish.id for dish in menu}) < len(menu):
+        raise ValueError("Each dish on the menu needs its own id")
+    return menu
+
+
+Names = Annotated[list[Name], Field(max_length=MAX_PEOPLE), AfterValidator(unique_names)]
+Menu = Annotated[list[Dish], Field(max_length=MAX_DISHES), AfterValidator(unique_dishes)]
+
+
 class EventIn(Strict):
     title: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=80)]
     host_name: Name
@@ -114,11 +142,11 @@ class EventIn(Strict):
     when: ShortText = ""  # value of a datetime-local input, such as 2026-12-19T13:00
     place: ShortText = ""
     note: Note = ""
-    names: list[Name] = Field(default=[], max_length=MAX_PEOPLE)
+    names: Names = []
     budget_rupees: int = Field(ge=0, le=1_000_000)
     tax_percent: float = Field(default=5, ge=0, le=50)
     fee_rupees: int = Field(default=0, ge=0, le=100_000)
-    menu: list[Dish] = Field(default=[], max_length=MAX_DISHES)
+    menu: Menu = []
 
 
 class EventPatch(Strict):
@@ -127,7 +155,7 @@ class EventPatch(Strict):
     budget_rupees: int | None = Field(default=None, ge=0, le=1_000_000)
     tax_percent: float | None = Field(default=None, ge=0, le=50)
     fee_rupees: int | None = Field(default=None, ge=0, le=100_000)
-    menu: list[Dish] | None = Field(default=None, max_length=MAX_DISHES)
+    menu: Menu | None = None
     locked: bool | None = None
     plan_confirmed: Literal[True] | None = None
 
