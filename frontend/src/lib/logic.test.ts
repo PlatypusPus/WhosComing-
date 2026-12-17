@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest'
+import type { EventView, PersonView } from '../types'
+import { arrivalOrder, receive, step, still } from './arrivals'
+import { conditionSentence, feeds, portions, quantity, rupees, whenText } from './format'
+import { canEat, mergeNames, parseMenu, parseNames } from './parse'
+
+describe('format', () => {
+  it('writes quarters for humans', () => {
+    expect([1, 3, 4, 6, 9, 0].map(quantity)).toEqual(['¼', '¾', '1', '1½', '2¼', '0'])
+    expect(portions(4)).toBe('1 portion')
+    expect(portions(2)).toBe('half a portion')
+    expect(portions(6)).toBe('1½ portions')
+    expect(feeds(4)).toBe('1 person')
+    expect(feeds(6)).toBe('1½ people')
+  })
+  it('writes paise as rupees', () => {
+    expect(rupees(134400)).toBe('₹1,344')
+    expect(rupees(12350)).toBe('₹123.50')
+    expect(rupees(10000000)).toBe('₹1,00,000')
+  })
+  it('writes dates, and leaves free text alone', () => {
+    expect(whenText('2026-12-19T13:00')).toBe('Sat 19 Dec, 1:00 pm')
+    expect(whenText('Saturday-ish')).toBe('Saturday-ish')
+  })
+  it('reads a condition back', () => {
+    expect(conditionSentence([], 0)).toBe('')
+    expect(conditionSentence(['Asha'], 0)).toBe("You're in if Asha comes.")
+    expect(conditionSentence(['Asha', 'Dev', 'Ravi'], 5)).toBe(
+      "You're in if Asha, Dev and Ravi come, and at least 5 people come, counting you.",
+    )
+  })
+})
+
+describe('pasted text', () => {
+  const bare = (text: string) => parseMenu(text).map(({ name, price, quarters, diet }) => [name, price, quarters, diet])
+  it.each([
+    ['Paneer curry 220 veg', ['Paneer curry', '220', 4, 'veg']],
+    ['1. Chicken biryani - Rs. 1,240/- (Non-Veg)', ['Chicken biryani', '1240', 4, 'nonveg']],
+    ['Dal rice ₹120 feeds 1.5 jain', ['Dal rice', '120', 6, 'jain']],
+    ['Fish fry 300', ['Fish fry', '300', 4, 'nonveg']],
+    ['Veg biryani 180', ['Veg biryani', '180', 4, '']],
+    ['Chicken 65 240 nonveg', ['Chicken 65', '240', 4, 'nonveg']],
+    ['Mystery curry', ['Mystery curry', '', 4, '']],
+  ])('%s', (text, want) => expect(bare(text)).toEqual([want]))
+  it('skips empty lines', () => expect(bare('\n  \nNaan 40 veg\n')).toHaveLength(1))
+  it('splits and merges names', () => {
+    expect(parseNames('1. Asha\n- Dev, Ravi;\n')).toEqual(['Asha', 'Dev', 'Ravi'])
+    expect(mergeNames(['Asha'], ['asha', 'Dev', 'dev'])).toEqual(['Asha', 'Dev'])
+    expect(mergeNames([], Array.from({ length: 50 }, (_, i) => `P${i}`))).toHaveLength(40)
+  })
+  it('knows who can eat what', () => {
+    expect(canEat('veg', 'nonveg')).toBe(false)
+    expect(canEat('veg', 'jain')).toBe(true)
+    expect(canEat('jain', 'veg')).toBe(false)
+  })
+})
+
+const person = (id: string, rest: Partial<PersonView>) =>
+  ({ id, name: id, answer: 'if', needs_people: [], needs_total: 0, status: 'in', ...rest }) as PersonView
+const event = (people: PersonView[]) =>
+  ({ people, headcount: people.filter((p) => p.status === 'in').length }) as EventView
+
+describe('who walks in next', () => {
+  const after = [
+    person('d', { needs_total: 5 }),
+    person('c', { needs_people: ['b'] }),
+    person('b', { needs_people: ['a'] }),
+    person('a', { answer: 'yes' }),
+    person('host', { answer: 'yes' }),
+  ]
+  const before = after.map((p) => (p.id === 'host' ? p : { ...p, status: 'waiting' as const }))
+
+  it('follows the chain, whatever the list order', () => {
+    expect(arrivalOrder(before, after)).toEqual(['a', 'b', 'c', 'd'])
+    expect(arrivalOrder(after, after)).toEqual([])
+  })
+  it('does not get stuck on two people waiting for each other', () => {
+    const pair = [person('x', { needs_people: ['y'] }), person('y', { needs_people: ['x'] })]
+    expect(arrivalOrder([], pair)).toEqual(['x', 'y'])
+  })
+  it('counts up one person at a time', () => {
+    let scene = receive(still(event(before)), event(after), true)
+    const counts = [scene.view.headcount]
+    while (scene.pending.length) {
+      scene = step(scene)
+      counts.push(scene.view.headcount)
+    }
+    expect(counts).toEqual([1, 2, 3, 4, 5])
+    expect(receive(still(event(before)), event(after), false).view.headcount).toBe(5)
+  })
+})

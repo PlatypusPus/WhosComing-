@@ -1,0 +1,65 @@
+// The only file that talks to the network.
+import type {
+  AnswerIn, Created, DemoCreated, EventIn, EventPatch, EventView, Joined, NoteReading, OrderPlan,
+} from './types'
+
+const BASE = (import.meta.env.VITE_API_URL || 'http://localhost:8000').replace(/\/$/, '')
+
+/** status 0 means the request never got an answer. */
+export class ApiError extends Error {
+  status: number
+  constructor(status: number, message: string) {
+    super(message)
+    this.status = status
+  }
+}
+
+type Tokens = { 'X-Organiser-Token'?: string; 'X-Edit-Token'?: string }
+
+async function call<T>(method: string, path: string, body?: unknown, tokens: Tokens = {}): Promise<T> {
+  if (import.meta.env.VITE_FAKE === '1') {
+    const { fakeCall } = await import('./fake')
+    return (await fakeCall(method, path, body, tokens)) as T
+  }
+  let response: Response
+  try {
+    response = await fetch(BASE + path, {
+      method,
+      headers: { ...(body === undefined ? {} : { 'Content-Type': 'application/json' }), ...tokens },
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(20_000),
+      cache: 'no-store',
+    })
+  } catch {
+    throw new ApiError(0, 'No connection. Check your internet, then try again.')
+  }
+  const data = await response.json().catch(() => null)
+  if (!response.ok) {
+    const detail = typeof data?.detail === 'string' ? data.detail : 'Something went wrong. Try again in a moment.'
+    throw new ApiError(response.status, detail)
+  }
+  return data as T
+}
+
+const at = (id: string) => `/events/${encodeURIComponent(id)}`
+const person = (id: string, pid: string) => `${at(id)}/people/${encodeURIComponent(pid)}`
+
+export const api = {
+  create: (event: EventIn) => call<Created>('POST', '/events', event),
+  demo: () => call<DemoCreated>('POST', '/demo'),
+  event: (id: string) => call<EventView>('GET', at(id)),
+  patch: (id: string, token: string, patch: EventPatch) =>
+    call<EventView>('PATCH', at(id), patch, { 'X-Organiser-Token': token }),
+  join: (id: string, who: { person_id: string } | { name: string }) =>
+    call<Joined>('POST', `${at(id)}/people`, who),
+  answer: (id: string, pid: string, token: string, answer: AnswerIn) =>
+    call<EventView>('PUT', person(id, pid), answer, { 'X-Edit-Token': token }),
+  readNote: (id: string, pid: string, token: string, note: string) =>
+    call<NoteReading>('POST', `${person(id, pid)}/note`, { note }, { 'X-Edit-Token': token }),
+  order: (id: string, token: string) =>
+    call<OrderPlan>('POST', `${at(id)}/order`, undefined, { 'X-Organiser-Token': token }),
+}
+
+export const messageOf = (error: unknown) =>
+  error instanceof ApiError ? error.message : 'Something went wrong. Try again in a moment.'
+export const statusOf = (error: unknown) => (error instanceof ApiError ? error.status : -1)
