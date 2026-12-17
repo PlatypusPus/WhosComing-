@@ -25,7 +25,9 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 | 403 | Missing or wrong token |
 | 404 | No such event or person |
 | 409 | Name already claimed or already on the list, event locked, event full, or the plan is out of date |
+| 413 | Request body over 64 KB |
 | 422 | Bad input |
+| 503 | Many people saved at once and every retry failed. Safe to try again |
 
 ## Decisions added to the specification
 
@@ -38,6 +40,9 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 7. `needs_people` and `needs_total` are stored as 0 and empty unless the answer is `if`.
 8. Money is whole paise in plans, whole rupees in settings.
 9. If the menu changes, dish ids that no longer exist are ignored, not errors.
+10. `NoteIn.diet` is optional. The website sends the diet on the form, so a vegetarian who has not saved yet is never offered chicken.
+11. Planning again after confirming returns 409 until the organiser unlocks the event.
+12. The host is not added to the people list automatically.
 
 ## Backend settings (environment variables)
 

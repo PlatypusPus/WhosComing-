@@ -86,16 +86,11 @@ Resources:
       Policies:
         - Version: "2012-10-17"
           Statement:
-            # A transaction needs the same permissions as its separate parts.
-            # ConditionCheckItem is the one part that is not also a normal call.
+            # The code only queries and puts. A transaction of puts needs PutItem.
             - Effect: Allow
               Action:
-                - dynamodb:GetItem
                 - dynamodb:PutItem
-                - dynamodb:UpdateItem
-                - dynamodb:DeleteItem
                 - dynamodb:Query
-                - dynamodb:ConditionCheckItem
               Resource: !GetAtt EventsTable.Arn
       # One entry per call in docs/CONTRACT.md. A new call must be added here too.
       # Listing them keeps other paths away from the function, lets API Gateway

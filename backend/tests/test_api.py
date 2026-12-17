@@ -384,6 +384,17 @@ def test_note_uses_the_saved_diet(client):
     assert party.note(asha, "love egg").json()["liked"] == []
 
 
+def test_note_uses_the_diet_on_the_form_before_it_is_saved(client):
+    party = Party(client)
+    asha = party.claim("Asha")
+    response = client.post(
+        f"{party.url}/people/{asha['person_id']}/note",
+        json={"note": "love egg", "diet": "veg"},
+        headers={"X-Edit-Token": asha["edit_token"]},
+    )
+    assert response.json()["liked"] == []
+
+
 # Planning
 
 

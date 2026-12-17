@@ -13,7 +13,7 @@ Updated: 17 December 2026
 | Toolkit wizard (`aws configure agent-toolkit`) | Done. `aws-mcp` set to profile `whoscoming` in `~/.claude.json` and OpenCode config. `list-available-skills` returned 139 skills |
 | 20 US dollar budget alert | Done. Budget `whoscoming-monthly`, 20 US dollars a month, emails at 50% and 100% of actual spend |
 
-Bedrock note: Nova Lite in Sydney is only offered through cross-region inference profiles. Every model, including ones that run directly in Sydney, is refused, so it looks like an account-level block on the Free plan, not a model choice. The app uses the keyword fallback (handover section 6.3). Check later whether the Free plan supported services list includes Bedrock. Do not upgrade the plan.
+Bedrock note: every model is refused, so it looks like an account-level block on the Free plan, not a model choice. AWS lists Nova Lite as directly callable in Sydney and lists Bedrock as a supported Free plan service, so this may clear later. The app uses keyword matching until a real call works. To switch, deploy with `--notes bedrock`. Do not upgrade the plan.
 
 ## Where the plan lives
 - `docs/SPEC.md`: product specification. `docs/CONTRACT.md`: API contract and decisions added while building.
@@ -23,7 +23,7 @@ Bedrock note: Nova Lite in Sydney is only offered through cross-region inference
 | Phase | State |
 | --- | --- |
 | 0 Foundation | Done. Backend health check answers, website shows sample data |
-| 1 Parallel build | In progress. Agents A to E, one Git worktree each |
+| 1 Parallel build | In progress. Merged: A resolver, C API, E AWS templates and scripts. Still building: B order planner, D website |
 | 2 Join up | Not started |
 | 3 Independent review | Not started. Stop before deploying |
 | 4 Deploy | Needs Shovn's approval |
