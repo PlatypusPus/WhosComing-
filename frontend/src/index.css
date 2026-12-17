@@ -462,12 +462,12 @@ small { display: block; font-size: .875rem; font-weight: 400; color: var(--beet-
 
 /* Motion. All of it is switched off by the reduced-motion rule above. */
 @keyframes rise { from { opacity: 0; transform: translateY(14px); } }
-@keyframes slide-on { from { opacity: 0; transform: translateX(36px); } }
-@keyframes slide-back { from { opacity: 0; transform: translateX(-36px); } }
+@keyframes slide-on { from { opacity: 0; transform: translateY(48px); } }
+@keyframes slide-back { from { opacity: 0; transform: translateY(-48px); } }
 @keyframes pop { 50% { transform: scale(1.12); } }
 
 main.page { animation: rise .45s cubic-bezier(.2, .8, .3, 1); }
-.step-body { display: grid; gap: 36px; animation: slide-on .38s cubic-bezier(.2, .8, .3, 1); }
+.step-body { display: grid; gap: 36px; animation: slide-on .5s cubic-bezier(.2, .8, .3, 1); }
 .step-body[data-dir=back] { animation-name: slide-back; }
 .form section > * { animation: rise .4s cubic-bezier(.2, .8, .3, 1) backwards; }
 .form section > :nth-child(2) { animation-delay: 50ms; }
@@ -500,3 +500,35 @@ main.page { animation: rise .45s cubic-bezier(.2, .8, .3, 1); }
 .bill-lines li:nth-child(4), .shares li:nth-child(4) { animation-delay: 210ms; }
 .bill-lines li:nth-child(n+5), .shares li:nth-child(n+5) { animation-delay: 280ms; }
 .bill-total { animation: pop .45s .35s cubic-bezier(.3, 1.6, .5, 1) backwards; transform-origin: left; }
+
+/* The create page: one question fills the screen and Next stays at the bottom.
+   ponytail: a screen taller than the phone still scrolls, with Next stuck to the bottom. */
+.one-view { display: flex; flex-direction: column; min-height: 100dvh; }
+.one-view h1 { font-size: clamp(1.75rem, 7.5vw, 2.75rem); }
+.one-view .hero-table.laying .seat { --figure: clamp(36px, 10vw, 60px); }
+.one-view main.create { flex: 1; display: flex; flex-direction: column; padding-top: 20px; padding-bottom: 0; }
+.one-view .progress { margin-bottom: 16px; }
+.one-view .form { flex: 1; display: flex; flex-direction: column; gap: 16px; }
+.one-view .step-body { flex: 1; align-content: start; gap: 24px; }
+.one-view .step-buttons {
+  position: sticky; bottom: 0; z-index: 2; margin: auto calc(-1 * var(--gutter)) 0;
+  padding: 12px var(--gutter) max(16px, env(safe-area-inset-bottom)); background: var(--rose);
+}
+.one-view .thali { width: clamp(88px, 14dvh, 168px); height: clamp(88px, 14dvh, 168px); }
+.one-view .hero-table.laying { padding-top: 0; }
+.one-view .menu-editor .button { min-height: 44px; padding: 6px 16px; font-size: 1rem; }
+.one-view .menu-editor .button-row { gap: 8px; }
+@media (max-height: 760px) { .one-view .hero-table.laying { display: none; } }
+/* On a wide screen the yellow band becomes a panel on the left, so the question gets the full height. */
+@media (min-width: 900px) {
+  .one-view { display: grid; grid-template-columns: minmax(340px, 38%) minmax(0, 1fr); grid-template-rows: auto 1fr; }
+  .one-view .topbar { grid-column: 1 / -1; padding-inline: var(--gutter); }
+  .one-view .band { display: flex; flex-direction: column; padding: 24px 32px 0 var(--gutter); }
+  .one-view .band::after { display: none; }
+  .one-view h1 { font-size: clamp(2.5rem, 4vw, 3.5rem); }
+  .one-view .hero-table.laying { display: flex; margin: auto -32px 0 calc(-1 * var(--gutter)); }
+  .one-view .hero-table.laying .seat { --figure: 72px; }
+  .one-view main.create { padding: 36px 48px 0; }
+  .one-view .step-buttons { margin-inline: -48px; padding-inline: 48px; }
+  .one-view .thali { width: 200px; height: 200px; }
+}

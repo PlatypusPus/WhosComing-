@@ -14,13 +14,20 @@ import PlaceField from '../parts/PlaceField'
 import Seat from '../parts/Seat'
 import { DayPicker, TimePicker } from '../parts/When'
 
+// One question a screen, so each fits without scrolling. Screens are grouped under five steps.
 const STEPS = [
   ['Plan', 'What are you planning?'],
+  ['Plan', 'Which day?'],
+  ['Plan', 'What time?'],
   ['Place', 'Where are you eating?'],
+  ['Guests', 'Who is hosting?'],
   ['Guests', 'Who is invited?'],
   ['Budget', 'How much per person?'],
+  ['Budget', 'What is the total?'],
   ['Menu', 'What is on the menu?'],
 ]
+const GROUPS = ['Plan', 'Place', 'Guests', 'Budget', 'Menu']
+const groupOf = (screen: number) => GROUPS.indexOf(STEPS[screen][0])
 const TITLES = ['Lunch', 'Dinner', 'Birthday treat', 'Team lunch']
 const SEATS = 8
 
@@ -81,9 +88,9 @@ export default function Create() {
 }
 
 function Steps({ startAgain }: { startAgain: () => void }) {
-  const [step, setStep] = useDraft('step', 0)
+  const [step, setStep] = useDraft('screen', 0)
   const [dir, setDir] = useState<'on' | 'back'>('on')
-  const [reached, setReached] = useDraft('reached', 0)
+  const [reached, setReached] = useDraft('reached-screen', 0)
   const [made, setMade] = useState<ReadyProps | null>(null)
   const [title, setTitle] = useDraft('title', '')
   const [savedDay, setDay] = useDraft('day', '')
@@ -141,8 +148,8 @@ function Steps({ startAgain }: { startAgain: () => void }) {
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (step < STEPS.length - 1) {
-      if (step === 0 && !day) return setError('Pick a day first.')
-      if (step === 2) addNames(typed) // a name still in the box counts, even if "Add" was not pressed
+      if (step === 1 && !day) return setError('Pick a day first.')
+      if (step === 5) addNames(typed) // a name still in the box counts, even if "Add" was not pressed
       return goTo(step + 1)
     }
     if (sending.current) return
@@ -171,23 +178,27 @@ function Steps({ startAgain }: { startAgain: () => void }) {
   if (made) return <Ready {...made} />
   const invite = [title.trim(), whenText(when), place.trim()].filter(Boolean).join(', ')
   return (
-    <>
+    <div className="one-view">
       <TopBar />
       <div className="band laying-band">
         <PageTitle page="Create an event" step={String(step)}>{STEPS[step][1]}</PageTitle>
-        <p className="facts">{invite || 'Five quick steps, then share one link.'}</p>
+        <p className="facts">{invite || 'A few quick questions, then share one link.'}</p>
         <Table names={coming} host={hostName} />
       </div>
       <main className="page create">
         <nav aria-label="Steps">
-          <ol className="progress" style={{ '--done': reached / (STEPS.length - 1) } as CSSProperties}>
-            {STEPS.map(([name], i) => (
-              <li key={name}>
-                <button type="button" disabled={i > reached} data-done={i < reached} aria-current={i === step ? 'step' : undefined} onClick={() => i !== step && goTo(i)}>
-                  {name}
-                </button>
-              </li>
-            ))}
+          <ol className="progress" style={{ '--done': groupOf(reached) / (GROUPS.length - 1) } as CSSProperties}>
+            {GROUPS.map((name, i) => {
+              const first = STEPS.findIndex(([g]) => g === name)
+              const here = i === groupOf(step)
+              return (
+                <li key={name}>
+                  <button type="button" disabled={first > reached} data-done={i < groupOf(reached)} aria-current={here ? 'step' : undefined} onClick={() => !here && goTo(first)}>
+                    {name}
+                  </button>
+                </li>
+              )
+            })}
           </ol>
         </nav>
         <form onSubmit={submit} className="form">
@@ -203,19 +214,15 @@ function Steps({ startAgain }: { startAgain: () => void }) {
                   {TITLES.map((t) => <button key={t} type="button" className="pill" aria-pressed={title === t} onClick={() => setTitle(t)}>{t}</button>)}
                 </div>
               </section>
-              <section>
-                <h2>Which day?</h2>
-                <DayPicker value={day} onChange={(d) => { setDay(d); setError('') }} />
-              </section>
-              <section>
-                <h2>What time?</h2>
-                <TimePicker value={time} onChange={setTime} />
-              </section>
               {reached > 0 && <button type="button" className="text-link start-again" onClick={startAgain}>Clear everything and start again</button>}
             </>
           )}
 
-          {step === 1 && (
+          {step === 1 && <DayPicker value={day} onChange={(d) => { setDay(d); setError('') }} />}
+
+          {step === 2 && <TimePicker value={time} onChange={setTime} />}
+
+          {step === 3 && (
             <section>
               <PlaceField value={place} onChange={setPlace} />
               <label>
@@ -225,10 +232,10 @@ function Steps({ startAgain }: { startAgain: () => void }) {
             </section>
           )}
 
-          {step === 2 && (
+          {step === 4 && (
             <section>
               <label>
-                Who is hosting?
+                Your name
                 <input name="host" value={host} required maxLength={40} pattern=".*\S.*" autoComplete="name" onChange={(e) => setHost(e.target.value)} />
               </label>
               <div>
@@ -241,6 +248,11 @@ function Steps({ startAgain }: { startAgain: () => void }) {
                   {hostName || 'The host'} is treating everyone
                 </label>
               </div>
+            </section>
+          )}
+
+          {step === 5 && (
+            <section>
               <label htmlFor="names">Add names</label>
               <div className="add-name">
                 <input
@@ -276,9 +288,11 @@ function Steps({ startAgain }: { startAgain: () => void }) {
             </section>
           )}
 
-          {step === 3 && <Budget value={money} guests={total} onChange={setMoney} />}
+          {step === 6 && <Budget part="each" value={money} guests={total} onChange={setMoney} />}
 
-          {step === 4 && (
+          {step === 7 && <Budget part="total" value={money} guests={total} onChange={setMoney} />}
+
+          {step === 8 && (
             <section>
               <p>Add what the restaurant offers. You can also do this later, before you plan the order.</p>
               <MenuEditor rows={menu} onChange={setMenu} />
@@ -297,6 +311,6 @@ function Steps({ startAgain }: { startAgain: () => void }) {
           </div>
         </form>
       </main>
-    </>
+    </div>
   )
 }

@@ -4,9 +4,8 @@ import { next, planAndPlace } from './create'
 test('a half-finished event survives a reload, and dishes are edited on the menu card', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
   await planAndPlace(page, 'Lunch', 'Corner Kitchen')
-  await page.getByLabel('Who is hosting?').fill('Meera')
-  await next(page)
-  await next(page)
+  await page.getByLabel('Your name').fill('Meera')
+  for (let i = 0; i < 4; i++) await next(page) // names, budget for each person, total, menu
   const box = page.getByLabel('Type or paste dishes')
   await box.fill('Paneer curry 220 veg\nHouse special 300')
   await page.getByRole('button', { name: 'Create the event' }).click() // refused: the dishes are not added yet

@@ -124,11 +124,11 @@ test('keyboard focus is kept when part of a page is replaced', async ({ page, re
 
 test('every name shown on the create page is really invited', async ({ page, request }) => {
   await planAndPlace(page, 'Lunch', 'Here')
+  await page.getByLabel('Your name').fill('Meera')
+  await next(page)
   await page.getByLabel('Add names').fill(Array.from({ length: 40 }, (_, i) => `N${i + 1}`).join(',') + ',')
-  await page.getByLabel('Who is hosting?').fill('Meera')
   const shown = await page.locator('.chip').allTextContents()
-  await next(page)
-  await next(page)
+  for (let i = 0; i < 3; i++) await next(page) // budget for each person, total, menu
   const reply = page.waitForResponse((r) => r.url() === `${API}/events` && r.request().method() === 'POST')
   await page.getByRole('button', { name: 'Create the event' }).click()
   const { event_id } = await (await reply).json()

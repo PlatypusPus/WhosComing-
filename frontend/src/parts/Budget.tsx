@@ -26,7 +26,14 @@ function Thali({ each }: { each: number }) {
   )
 }
 
-export default function Budget({ value, guests, onChange }: { value: Money; guests: number; onChange: (m: Money) => void }) {
+interface Props {
+  part?: 'each' | 'total' // the create page shows one half a screen. Left out, both show
+  value: Money
+  guests: number
+  onChange: (m: Money) => void
+}
+
+export default function Budget({ part, value, guests, onChange }: Props) {
   const people = peopleOf(value, guests)
   const budget = budgetOf(value, guests)
   const each = Math.floor(Number(budget) / people)
@@ -36,7 +43,7 @@ export default function Budget({ value, guests, onChange }: { value: Money; gues
   const slide = Math.min(MAX, Math.max(MIN, each))
   return (
     <div className="budget">
-      <div className="budget-main">
+      {part !== 'total' && <div className="budget-main">
         <Thali each={each} />
         <div className="budget-words">
           <p><span className="figure-money">{rupees(each)}</span> <b>for each person</b></p>
@@ -52,7 +59,8 @@ export default function Budget({ value, guests, onChange }: { value: Money; gues
             ))}
           </div>
         </div>
-      </div>
+      </div>}
+      {part !== 'each' && <>
       <Stepper label="People to budget for" fewer="Fewer people" more="More people"
         onFewer={people > 1 ? () => setPeople(people - 1) : undefined} onMore={people < 40 ? () => setPeople(people + 1) : undefined}>
         {people}
@@ -76,6 +84,7 @@ export default function Budget({ value, guests, onChange }: { value: Money; gues
             onChange={(e) => onChange({ ...value, fee: e.target.value })} />
         </label>
       </div>
+      </>}
       <p className="sentence">
         {food ? `After tax and delivery, that is about ${rupees(food)} of food each.` : 'Tax and delivery use up the whole budget. Raise it a little.'}
       </p>
