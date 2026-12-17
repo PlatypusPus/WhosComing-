@@ -232,7 +232,7 @@ Resources:
               - key: Referrer-Policy
                 value: no-referrer
               - key: Content-Security-Policy
-                value: "default-src 'self'; connect-src 'self' https://*.execute-api.${AWS::Region}.amazonaws.com; img-src 'self' data:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
+                value: "default-src 'self'; connect-src 'self' https://*.execute-api.${AWS::Region}.amazonaws.com; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'"
 
   WebsiteBranch:
     Type: AWS::Amplify::Branch
