@@ -1,0 +1,159 @@
+import { useEffect, useRef, useState, type MouseEvent, type ReactNode } from 'react'
+import { go, hasMoved, inviteLink } from '../lib/route'
+import type { Problem } from '../lib/useEvent'
+
+export function Link({ to, className, children }: { to: string; className?: string; children: ReactNode }) {
+  const open = (e: MouseEvent) => {
+    if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return
+    e.preventDefault()
+    go(to)
+  }
+  return (
+    <a href={to} className={className} onClick={open}>
+      {children}
+    </a>
+  )
+}
+
+export function TopBar({ children }: { children?: ReactNode }) {
+  return (
+    <header className="topbar">
+      <Link to="/" className="wordmark">
+        <img src="/favicon.svg" alt="" width="32" height="32" />
+        Who's Coming?
+      </Link>
+      {children}
+    </header>
+  )
+}
+
+/** Takes focus after moving between pages, so keyboards and screen readers start in the right place. */
+export function PageTitle({ children, page }: { children: string; page?: string }) {
+  const ref = useRef<HTMLHeadingElement>(null)
+  const text = page ?? children
+  useEffect(() => {
+    document.title = `${text} | Who's Coming?`
+  }, [text])
+  useEffect(() => {
+    if (hasMoved()) ref.current?.focus({ preventScroll: true })
+  }, [])
+  return (
+    <h1 ref={ref} tabIndex={-1}>
+      {children}
+    </h1>
+  )
+}
+
+/** A button that cannot be pressed twice while its work is running. */
+export function ActionButton({
+  run, children, busyText, className = 'button', disabled,
+}: {
+  run: () => Promise<unknown>
+  children: ReactNode
+  busyText: string
+  className?: string
+  disabled?: boolean
+}) {
+  const [busy, setBusy] = useState(false)
+  const running = useRef(false)
+  const press = async () => {
+    if (running.current) return
+    running.current = true
+    setBusy(true)
+    try {
+      await run()
+    } finally {
+      running.current = false
+      setBusy(false)
+    }
+  }
+  return (
+    <button type="button" className={className} onClick={press} disabled={disabled || busy}>
+      {busy ? busyText : children}
+    </button>
+  )
+}
+
+export function ErrorNote({ children }: { children: ReactNode }) {
+  return <div role="alert">{children && <p className="error-note">{children}</p>}</div>
+}
+
+export function Loading({ what }: { what: string }) {
+  return (
+    <div className="loading" role="status">
+      <img src="/favicon.svg" alt="" width="72" height="72" />
+      <p>{what}</p>
+    </div>
+  )
+}
+
+/** Shown in place of a page when there is no event to show. */
+export function NoEvent({ problem, retry }: { problem: Problem | null; retry: () => void }) {
+  if (!problem)
+    return (
+      <>
+        <TopBar />
+        <main className="page">
+          <Loading what="Opening the event" />
+        </main>
+      </>
+    )
+  const missing = problem.kind === 'missing'
+  return (
+    <>
+      <TopBar />
+      <main className="page message-page">
+        <PageTitle>{missing ? 'We could not find this event' : 'We could not open this event'}</PageTitle>
+        <p>
+          {missing
+            ? 'The link may be cut short, or the event may have expired. Events are kept for 30 days. Ask the organiser to send the link again.'
+            : `${problem.message} We keep trying in the background.`}
+        </p>
+        <div className="button-row">
+          {missing ? (
+            <Link to="/" className="button">Go to the start page</Link>
+          ) : (
+            <button type="button" className="button" onClick={retry}>Try again now</button>
+          )}
+        </div>
+      </main>
+    </>
+  )
+}
+
+export function ShareButton({
+  id, title, copyOnly, children = 'Share link', className = 'button quiet',
+}: {
+  id: string
+  title: string
+  copyOnly?: boolean
+  children?: ReactNode
+  className?: string
+}) {
+  const [said, setSaid] = useState('')
+  const link = inviteLink(id)
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(link)
+      setSaid('Link copied')
+    } catch {
+      setSaid(`Copy this link: ${link}`)
+    }
+    window.setTimeout(() => setSaid(''), 6000)
+  }
+  const share = async () => {
+    if (copyOnly || !navigator.share) return copy()
+    try {
+      await navigator.share({ title, text: `${title}: are you coming?`, url: link })
+    } catch (error) {
+      // Closing the share sheet is not a failure. Anything else falls back to copying.
+      if ((error as Error).name !== 'AbortError') await copy()
+    }
+  }
+  return (
+    <span className="share">
+      <button type="button" className={className} onClick={share}>{children}</button>
+      <span role="status" className={said ? 'toast' : 'sr-only'}>{said}</span>
+    </span>
+  )
+}

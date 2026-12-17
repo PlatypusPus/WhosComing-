@@ -13,7 +13,12 @@ function subscribe(listener: () => void) {
 
 export const usePath = () => useSyncExternalStore(subscribe, () => window.location.pathname)
 
+let moved = false
+/** True once the person has moved between pages, as opposed to opening one directly. */
+export const hasMoved = () => moved
+
 export function go(path: string) {
+  moved = true
   window.history.pushState(null, '', path)
   window.scrollTo(0, 0)
   window.dispatchEvent(new Event(MOVED))
