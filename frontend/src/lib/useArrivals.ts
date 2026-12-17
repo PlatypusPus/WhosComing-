@@ -54,6 +54,8 @@ function move(root: HTMLElement, before: Map<string, Shot>) {
     const y = old.figure.top - now.figure.top
     const size = old.figure.width / now.figure.width
     item.animate({ zIndex: [5, 5] }, 850)
+    // In front of the table while walking, behind it once seated.
+    item.querySelector('.seat-figure')?.animate({ zIndex: [3, 3] }, 620)
     item.querySelector('.figure')!.animate(
       [
         { transform: `translate(${x}px, ${y}px) scale(${size})`, easing: 'cubic-bezier(.5,0,.6,1)' },

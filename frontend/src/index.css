@@ -88,7 +88,7 @@ h1:focus, .reading:focus { outline: none; }
   background: radial-gradient(circle at 12px 0, var(--haldi) 11.5px, transparent 12px) 0 0 / 24px 12px repeat-x;
 }
 
-.loading { display: grid; justify-items: center; gap: 16px; padding: 18vh 0; font-weight: 600; }
+.loading { display: grid; justify-items: center; gap: 16px; padding: 12vh 0; font-weight: 600; text-align: center; text-wrap: balance; }
 .loading img { animation: sway 1.4s ease-in-out infinite alternate; }
 @keyframes sway { from { transform: rotate(-12deg); } to { transform: rotate(12deg); } }
 
@@ -336,16 +336,16 @@ small { display: block; font-size: .875rem; font-weight: 400; color: var(--beet-
   .page { padding-top: 48px; }
   /* The number stays on the left. The table and the people waiting share the right, so both are in view. */
   .live {
-    --side: max(var(--gutter), calc((100% - var(--wide)) / 2));
+    --side: max(var(--gutter), calc((100vw - var(--wide)) / 2));
     display: grid; grid-template-columns: calc(var(--side) + 360px) minmax(0, 1fr); grid-template-rows: auto auto auto 1fr;
     min-height: 100vh; padding-bottom: 0;
   }
   .stage, .stage-inner { display: contents; }
-  .stage .topbar { grid-column: 1 / -1; background: var(--haldi); }
+  .stage .topbar { grid-column: 1 / -1; padding-inline: var(--side); background: var(--haldi); }
   .stage-info { grid-row: 2 / span 3; padding: 0 36px 36px var(--side); background: var(--haldi); }
   .stage::after { display: none; }
   .stage-table::after { display: block; }
-  .stage-table { position: relative; padding: 12px var(--side) 12px 0; background: var(--haldi); }
+  .stage-table { position: relative; margin-left: -1px; padding: 12px var(--side) 12px 0; background: var(--haldi); }
   .count { margin-top: 18px; flex-direction: column; align-items: flex-start; gap: 0; }
   .count-number { font-size: 17rem; line-height: .8; margin-bottom: -20px; }
   .next-step[data-away=true] { transform: none; }
