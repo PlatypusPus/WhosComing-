@@ -213,7 +213,7 @@ Resources:
       Platform: WEB
       # Single page app: any address that is not a file gets index.html.
       CustomRules:
-        - Source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp)$)([^.]+$)/>'
+        - Source: '</^[^.]+$|\.(?!(css|gif|ico|jpg|js|png|txt|svg|woff|woff2|ttf|map|json|webp|gz)$)([^.]+$)/>'
           Target: /index.html
           Status: "200"
       # no-referrer: page addresses hold the event id, so never send them to other sites.
