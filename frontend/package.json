@@ -4,7 +4,9 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
+    "predev": "node scripts/ocr-files.mjs",
     "dev": "vite",
+    "prebuild": "node scripts/ocr-files.mjs",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test": "vitest run",
@@ -14,8 +16,10 @@
   "dependencies": {
     "@fontsource/modak": "^5.3.1",
     "@fontsource/mukta": "^5.3.1",
+    "@tesseract.js-data/eng": "^1.0.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",

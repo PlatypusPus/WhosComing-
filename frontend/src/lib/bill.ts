@@ -56,3 +56,20 @@ export function splitBill(lines: BillLine[], total: number | null): Split {
   for (const [id, p] of Object.entries(shareOut(extra, food))) each[id] += p
   return { each, items, extra, unassigned }
 }
+
+/** Who pays whom, given what each person paid at the till and what their share came to. Fewest moves for small groups: biggest debt to biggest credit first. */
+export function settle(paid: Record<string, number>, owes: Record<string, number>): { from: string; to: string; paise: number }[] {
+  const ids = [...new Set([...Object.keys(paid), ...Object.keys(owes)])].sort()
+  const net = ids.map((id) => ({ id, left: (paid[id] ?? 0) - (owes[id] ?? 0) }))
+  const moves = []
+  for (;;) {
+    net.sort((a, b) => a.left - b.left)
+    const debtor = net[0]
+    const creditor = net[net.length - 1]
+    const paise = Math.min(-debtor?.left, creditor?.left)
+    if (!(paise > 0)) return moves
+    moves.push({ from: debtor.id, to: creditor.id, paise })
+    debtor.left += paise
+    creditor.left -= paise
+  }
+}

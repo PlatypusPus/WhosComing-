@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest'
-import { shareOut, splitBill, type BillLine } from './bill'
+import { describe, expect, it, test } from 'vitest'
+import { shareOut, splitBill, type BillLine, settle } from './bill'
 
 const sum = (r: Record<string, number>) => Object.values(r).reduce((a, b) => a + b, 0)
 
@@ -32,4 +32,18 @@ test('a discount lowers each share and nothing is lost to rounding', () => {
   const split = splitBill(lines, 90_000)
   expect(sum(split.each)).toBe(90_000)
   expect(splitBill(lines, null).extra).toBe(0)
+})
+
+describe('settle', () => {
+  it('pays back whoever paid at the till, and every rupee is accounted for', () => {
+    // Asha paid a 459 bill, Rahul a 350 bill. Shares: Asha 300, Rahul 300, Meera 209.
+    expect(settle({ a: 45_900, r: 35_000 }, { a: 30_000, r: 30_000, m: 20_900 })).toEqual([
+      { from: 'm', to: 'a', paise: 15_900 },
+      { from: 'm', to: 'r', paise: 5_000 },
+    ])
+  })
+
+  it('has nothing to do when everyone paid their own share', () => {
+    expect(settle({ a: 100 }, { a: 100 })).toEqual([])
+  })
 })
