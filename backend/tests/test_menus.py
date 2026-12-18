@@ -21,7 +21,7 @@ def gemini(monkeypatch):
     """Plays Gemini's part. Records each prompt and gives back one reply each."""
     prompts, replies = [], []
 
-    def ask(prompt):
+    def ask(prompt, tools=None):
         prompts.append(prompt)
         return replies.pop(0)
 
@@ -119,3 +119,22 @@ def test_every_branch_in_a_city_shares_one_menu():
     assert menus.key_of("KFC, Main Road, Indiranagar, Bengaluru") == "kfc bengaluru"
     assert menus.key_of("Corner Kitchen") == "corner kitchen"
     assert menus.key_of("Corner Kitchen, MG Road") == "corner kitchen mg road"  # typed: nothing dropped
+
+
+PHOTO = "A" * 200  # stands in for a base64 JPEG
+
+
+def test_menu_photos_of_one_restaurant_on_one_day_add_up(gemini):
+    prompts, replies = gemini
+    replies.extend(['[{"name": "Dal", "price_rupees": 120}]', '[{"name": "Naan", "price_rupees": 40}, {"name": "dal", "price_rupees": 130}]'])
+    for _ in range(2):
+        reply = client.post("/menus/photo", json={"place": "Hao Ming, Balmatta Road, Bendoor, Mangaluru", "image": PHOTO})
+        assert reply.status_code == 200
+    assert [(d["name"], d["price_rupees"]) for d in reply.json()["dishes"]] == [("Naan", 40), ("dal", 130)]  # the newer price wins
+    assert reply.json()["source"] == "photo"
+    assert prompts[0][1] == {"type": "image", "data": PHOTO, "mime_type": "image/jpeg"}
+
+
+def test_a_photo_that_is_not_an_image_is_refused(gemini):
+    reply = client.post("/menus/photo", json={"place": "Hao Ming", "image": "not base64!"})
+    assert reply.status_code == 422 and gemini[0] == []

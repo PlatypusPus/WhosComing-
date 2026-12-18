@@ -58,6 +58,7 @@ export const api = {
   demo: () => call<DemoCreated>('POST', '/demo'),
   savedMenu: (place: string) => call<MenuFound>('GET', `/menus?place=${encodeURIComponent(place)}`),
   readMenu: (place: string, url: string) => call<MenuFound>('POST', '/menus', { place, url }),
+  readMenuPhoto: (place: string, image: string) => call<MenuFound>('POST', '/menus/photo', { place, image }),
   event: (id: string) => call<EventView>('GET', at(id)),
   patch: (id: string, token: string, patch: EventPatch) =>
     call<EventView>('PATCH', at(id), patch, { 'X-Organiser-Token': token }),

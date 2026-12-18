@@ -3,7 +3,7 @@
 Gemini only turns a page the organiser points to into dishes; the organiser checks
 them before anything is planned. It uses Gemini's URL context tool, not Google Search
 grounding, because Google's terms forbid caching or changing grounded search results.
-Only the menu address and its page are sent, never anything about events or guests.
+Only the menu address and its page, or a photo of a menu, are sent, never anything about events or guests.
 
 Menus are kept for 90 days in their own DynamoDB table, with a copy in this Lambda's
 memory, so the next organiser who picks the same restaurant gets it at once.
@@ -107,7 +107,7 @@ def save_confirmed(place: str, dishes: list[MenuDish]) -> None:
 
 # Reading a menu page with Gemini
 
-PROMPT = """Read the restaurant menu at {url} and list its dishes with prices in Indian rupees.
+PROMPT = """Read the restaurant menu {where} and list its dishes with prices in Indian rupees.
 Reply with JSON only, no other text: a list of objects with keys
 "name" (up to 40 characters), "price_rupees" (a whole number), and
 "diet" ("veg", "nonveg", "jain" or null when the page does not say).
@@ -120,11 +120,30 @@ DISHES = TypeAdapter(list[dict])
 def read(place: str, url: str) -> MenuFound:
     if REFUSED.match(url):
         raise Refused("Zomato and Swiggy do not allow their pages to be read by apps. Use the restaurant's own menu page.")
-    text = ask_gemini(PROMPT.format(url=url))
+    text = ask_gemini(PROMPT.format(where=f"at {url}"), tools=[{"type": "url_context"}])
     dishes = parse(text)
     if not dishes:
         raise NothingFound
     menu = MenuFound(place=place, dishes=dishes, source="link", saved_on=date.today().isoformat(), url=url)
+    put(menu)
+    return menu
+
+
+def read_photo(place: str, image: str) -> MenuFound:
+    """A photo of a menu, or a screenshot of one. Pages photographed one after another on one day are joined."""
+    text = ask_gemini([
+        {"type": "text", "text": PROMPT.format(where="in this photo")},
+        {"type": "image", "data": image, "mime_type": "image/jpeg"},
+    ])  # fmt: skip
+    dishes = parse(text)
+    if not dishes:
+        raise NothingFound
+    today = date.today().isoformat()
+    kept = get(place)
+    if kept and kept.source == "photo" and kept.saved_on == today:
+        new = {d.name.lower() for d in dishes}
+        dishes = ([d for d in kept.dishes if d.name.lower() not in new] + dishes)[-MAX_DISHES:]
+    menu = MenuFound(place=place, dishes=dishes, source="photo", saved_on=today)
     put(menu)
     return menu
 
@@ -168,7 +187,7 @@ def gemini_key() -> str:
     return reply["Parameter"]["Value"]
 
 
-def ask_gemini(prompt: str) -> str:
+def ask_gemini(prompt: str | list, tools: list | None = None) -> str:
     mode = os.environ.get("MENUS", "fake")
     if mode == "off":
         raise NotSetUp
@@ -177,14 +196,15 @@ def ask_gemini(prompt: str) -> str:
     body = json.dumps({
         "model": os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),
         "input": prompt,
-        "tools": [{"type": "url_context"}],
+        "store": False,  # Google would otherwise keep the request for 55 days
+        **({"tools": tools} if tools else {}),
     }).encode()  # fmt: skip
     request = urllib.request.Request(
         GEMINI,
         data=body,
         headers={"Content-Type": "application/json", "x-goog-api-key": gemini_key(), "Api-Revision": API_REVISION},
     )
-    with urllib.request.urlopen(request, timeout=15) as reply:  # noqa: S310 (a fixed https address)
+    with urllib.request.urlopen(request, timeout=17) as reply:  # noqa: S310 (a fixed https address)
         return last_text(json.load(reply))
 
 

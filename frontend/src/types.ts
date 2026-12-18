@@ -149,7 +149,7 @@ export interface MenuDish {
 export interface MenuFound {
   place: string
   dishes: MenuDish[]
-  source: 'link' | 'organiser'
+  source: 'link' | 'photo' | 'organiser'
   saved_on: string
   url: string
 }

@@ -202,7 +202,7 @@ export async function fakeCall(
       return JSON.parse(kept)
     }
     const found = {
-      place, source: 'link', saved_on: '2026-12-19', url: (body as { url: string }).url,
+      place, saved_on: '2026-12-19', ...(root.startsWith('menus/') || (body as { image?: string }).image ? { source: 'photo', url: '' } : { source: 'link', url: (body as { url: string }).url }),
       dishes: [
         { name: 'Sample paneer tikka', price_rupees: 240, diet: 'veg', portions_quarters: 4 },
         { name: 'Sample dal', price_rupees: 160, diet: null, portions_quarters: 4 },

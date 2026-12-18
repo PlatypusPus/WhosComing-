@@ -59,4 +59,9 @@ test('a menu read from a link is checked, then offered to the next event at that
   await expect(page.locator('.saved-menu')).toContainText('3 dishes, read from example.com')
   await page.getByRole('button', { name: 'Use the saved menu' }).click()
   await expect(page.getByText('Added the saved menu with 3 dishes.')).toBeVisible()
+
+  // A photo or screenshot of a menu goes the same way. This 1 pixel image stands in for one.
+  const pixel = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8DwHwAFBQIAX8jx0gAAAABJRU5ErkJggg==', 'base64')
+  await page.locator('.menu-photo input').setInputFiles({ name: 'menu.png', mimeType: 'image/png', buffer: pixel })
+  await expect(page.getByText(/^Gemini read the photo and found 3 dishes/)).toBeVisible()
 })

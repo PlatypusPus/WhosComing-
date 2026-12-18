@@ -33,6 +33,7 @@ from .models import (
     Joined,
     MenuDish,
     MenuFound,
+    MenuPhoto,
     MenuRead,
     NoteIn,
     NoteReading,
@@ -481,6 +482,21 @@ def read_menu(body: MenuRead) -> MenuFound:
     except Exception as error:  # extra, so it never shows as a crash
         log.warning("menu read failed: %s", type(error).__name__)
         raise HTTPException(503, "The menu could not be read right now. Please paste the menu.") from None
+
+
+@app.post("/menus/photo")
+def read_menu_photo(body: MenuPhoto) -> MenuFound:
+    if not store.take_search(MENU_READS_A_DAY, kind="MENUREADS"):
+        raise HTTPException(429, "Menu reading has reached its limit for today. Please type the menu.")
+    try:
+        return menus.read_photo(body.place, body.image)
+    except menus.NothingFound:
+        raise HTTPException(422, "No dishes with prices could be read in that photo. Try a closer, straighter photo.") from None
+    except menus.NotSetUp:
+        raise HTTPException(503, "Reading a menu photo is not set up. Please type the menu.") from None
+    except Exception as error:  # extra, so it never shows as a crash
+        log.warning("menu photo failed: %s", type(error).__name__)
+        raise HTTPException(503, "The photo could not be read right now. Please type the menu.") from None
 
 
 @app.post("/demo", status_code=201)

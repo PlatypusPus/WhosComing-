@@ -110,7 +110,7 @@ function Photo({ onRead }: { onRead: (found: ReadBill) => void }) {
     <div className="bill-photo">
       <label className="button quiet">
         {url ? 'Take another photo' : 'Take a photo of the bill'}
-        <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={state.startsWith('Reading')}
+        <input type="file" accept="image/*" className="sr-only" disabled={state.startsWith('Reading')}
           onChange={(e) => { const file = e.target.files?.[0]; if (file) void take(file) }} />
       </label>
       {url && <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Your photo of the bill. Opens full size." /></a>}

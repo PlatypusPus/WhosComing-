@@ -166,6 +166,7 @@ Resources:
         FindPlaces: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /places } }
         GetMenu: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /menus } }
         ReadMenu: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /menus } }
+        ReadMenuPhoto: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /menus/photo } }
 
   # Permission for the one model, created only when NotesMode is bedrock.
   # An inference profile needs two grants: the profile itself, and the model in

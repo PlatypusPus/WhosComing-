@@ -17,6 +17,7 @@ The exact shapes are in `backend/app/models.py`. The website copy is `frontend/s
 | `POST /places` | | `PlaceSearch` | `PlacesFound` |
 | `GET /menus?place=` | | | `MenuFound`, or 404 when none is saved |
 | `POST /menus` | | `MenuRead` | `MenuFound` |
+| `POST /menus/photo` | | `MenuPhoto` | `MenuFound` |
 | `GET /health` | | | `{"status": "ok"}` |
 
 ## Errors
@@ -52,7 +53,7 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 15. Names are compared without capitals, extra spaces or hidden characters. A name that shows as nothing is 422.
 16. Always show `OrderPlan.reason`. A plan can be `no_dish` with nobody listed in `people_without_dish`, when 20 of each dish is still not enough food. A plan can be `ok` with a reason saying time ran out, so it may not be the fairest or cheapest.
 17. `POST /places` finds restaurants in India from a few words. It is optional: the place can always be typed. If only an area is found, it searches again within 3 km of it. Everyone together gets 100 searches a day, counted before each call to AWS. Results are marked for storage because the chosen place is saved, and the page links to the AWS data sources, both of which AWS requires.
-18. Restaurant menus are shared between organisers in their own table, keyed by the place text in lower case with punctuation removed, and kept 90 days. Creating an event with a place and a menu saves it. `POST /menus` asks Google's Gemini (URL context tool, never Google Search grounding, whose terms forbid caching) to read the menu page the organiser links to. Only dishes with a printed price are kept, a dish with no clear diet is left for the organiser, and every dish is checked before use. Zomato and Swiggy links are refused because their terms forbid it. Everyone together gets 30 reads a day. The Lambda keeps a 10 minute copy in memory in front of the table.
+18. Restaurant menus are shared between organisers in their own table, keyed by the place text in lower case with punctuation removed, and kept 90 days. Creating an event with a place and a menu saves it. `POST /menus` asks Google's Gemini (URL context tool, never Google Search grounding, whose terms forbid caching) to read the menu page the organiser links to. Only dishes with a printed price are kept, a dish with no clear diet is left for the organiser, and every dish is checked before use. Zomato and Swiggy links are refused because their terms forbid it. `POST /menus/photo` sends a menu photo or screenshot, made smaller by the browser, to Gemini the same way; photos of one restaurant on one day are joined, so a menu can be photographed page by page. Requests are sent with `store: false`, so Google does not keep them. Everyone together gets 30 reads a day, links and photos counted together. The Lambda keeps a 10 minute copy in memory in front of the table.
 
 ## Backend settings (environment variables)
 
