@@ -34,3 +34,28 @@ test('a half-finished event survives a reload, and dishes are edited on the menu
   await page.goto('/new') // a finished event is not offered again
   await expect(page.getByLabel('What is it?')).toHaveValue('')
 })
+
+test('a menu read from a link is checked, then offered to the next event at that restaurant', async ({ page }) => {
+  const place = `Link Test Kitchen ${Date.now()}` // its own restaurant, so other tests never see its menu
+  await planAndPlace(page, 'Lunch', place)
+  await page.getByLabel('Your name').fill('Meera')
+  for (let i = 0; i < 4; i++) await next(page)
+  await expect(page.getByText('A menu for this restaurant is saved')).toHaveCount(0)
+  await page.getByLabel('Or read the menu from a link').fill('https://www.zomato.com/x/menu')
+  await page.getByRole('button', { name: 'Read the menu' }).click()
+  await expect(page.getByText('Zomato and Swiggy do not allow')).toBeVisible()
+  await page.getByLabel('Or read the menu from a link').fill('https://example.com/menu')
+  await page.getByRole('button', { name: 'Read the menu' }).click()
+  // The local server's stand-in for Gemini gives 3 invented dishes; one has no diet, so it waits for the organiser.
+  await expect(page.getByText('Gemini read example.com and found 3 dishes. 1 still needs a price or a diet.')).toBeVisible()
+  await expect(page.getByText('Check each price and diet against example.com')).toBeVisible()
+
+  await page.goto('/new') // the unfinished draft opens where it was left
+  await page.getByRole('button', { name: 'Start a new event instead' }).click()
+  await planAndPlace(page, 'Dinner', place)
+  await page.getByLabel('Your name').fill('Asha')
+  for (let i = 0; i < 4; i++) await next(page)
+  await expect(page.locator('.saved-menu')).toContainText('3 dishes, read from example.com')
+  await page.getByRole('button', { name: 'Use the saved menu' }).click()
+  await expect(page.getByText('Added the saved menu with 3 dishes.')).toBeVisible()
+})

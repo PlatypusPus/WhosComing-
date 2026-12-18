@@ -137,3 +137,18 @@ export interface PlaceFound {
   address: string
   place: string
 }
+
+export interface MenuDish {
+  name: string
+  price_rupees: number
+  diet: Diet | null
+  portions_quarters: number
+}
+
+export interface MenuFound {
+  place: string
+  dishes: MenuDish[]
+  source: 'link' | 'organiser'
+  saved_on: string
+  url: string
+}

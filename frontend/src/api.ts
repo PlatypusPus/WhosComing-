@@ -1,5 +1,6 @@
 // The only file that talks to the network.
 import type {
+  MenuFound,
   AnswerIn, Created, DemoCreated, Diet, EventIn, EventPatch, EventView, Joined, NoteReading, OrderPlan, PlaceFound,
 } from './types'
 
@@ -55,6 +56,8 @@ export const api = {
   create: (event: EventIn) => call<Created>('POST', '/events', event),
   findPlaces: (query: string) => call<{ places: PlaceFound[] }>('POST', '/places', { query }),
   demo: () => call<DemoCreated>('POST', '/demo'),
+  savedMenu: (place: string) => call<MenuFound>('GET', `/menus?place=${encodeURIComponent(place)}`),
+  readMenu: (place: string, url: string) => call<MenuFound>('POST', '/menus', { place, url }),
   event: (id: string) => call<EventView>('GET', at(id)),
   patch: (id: string, token: string, patch: EventPatch) =>
     call<EventView>('PATCH', at(id), patch, { 'X-Organiser-Token': token }),

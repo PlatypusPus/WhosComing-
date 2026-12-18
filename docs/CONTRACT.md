@@ -15,6 +15,8 @@ The exact shapes are in `backend/app/models.py`. The website copy is `frontend/s
 | `POST /events/{id}/order` | `X-Organiser-Token` | | `OrderPlan` |
 | `POST /demo` | | | 201 `DemoCreated` |
 | `POST /places` | | `PlaceSearch` | `PlacesFound` |
+| `GET /menus?place=` | | | `MenuFound`, or 404 when none is saved |
+| `POST /menus` | | `MenuRead` | `MenuFound` |
 | `GET /health` | | | `{"status": "ok"}` |
 
 ## Errors
@@ -50,6 +52,7 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 15. Names are compared without capitals, extra spaces or hidden characters. A name that shows as nothing is 422.
 16. Always show `OrderPlan.reason`. A plan can be `no_dish` with nobody listed in `people_without_dish`, when 20 of each dish is still not enough food. A plan can be `ok` with a reason saying time ran out, so it may not be the fairest or cheapest.
 17. `POST /places` finds restaurants in India from a few words. It is optional: the place can always be typed. If only an area is found, it searches again within 3 km of it. Everyone together gets 100 searches a day, counted before each call to AWS. Results are marked for storage because the chosen place is saved, and the page links to the AWS data sources, both of which AWS requires.
+18. Restaurant menus are shared between organisers in their own table, keyed by the place text in lower case with punctuation removed, and kept 90 days. Creating an event with a place and a menu saves it. `POST /menus` asks Google's Gemini (URL context tool, never Google Search grounding, whose terms forbid caching) to read the menu page the organiser links to. Only dishes with a printed price are kept, a dish with no clear diet is left for the organiser, and every dish is checked before use. Zomato and Swiggy links are refused because their terms forbid it. Everyone together gets 30 reads a day. The Lambda keeps a 10 minute copy in memory in front of the table.
 
 ## Backend settings (environment variables)
 
@@ -60,13 +63,17 @@ Every error body is `{"detail": "<one plain sentence>"}`, including validation e
 | `PLACES` | `fake` (invented samples), `amazon` | `fake` |
 | `TABLE_NAME` | DynamoDB table name | |
 | `MODEL_ID` | Bedrock model id | `amazon.nova-lite-v1:0` |
+| `MENUS` | `fake` (invented sample dishes), `gemini` | `fake` |
+| `MENUS_TABLE` | DynamoDB table for shared menus. Unset keeps them in memory only | |
+| `GEMINI_KEY_PARAM` | Parameter Store name of the Gemini key (SecureString) | |
+| `GEMINI_MODEL` | Gemini model id | `gemini-3.5-flash-lite` |
 | `ALLOWED_ORIGIN` | Website address for browser access | `http://localhost:5173` |
 
 The Lambda handler is `app.main.handler`. `boto3` comes from the Lambda runtime and is not packaged.
 
 ## Website
 
-- Addresses: `/`, `/new`, `/e/{id}`, `/e/{id}/answer`, `/e/{id}/plan`.
+- Addresses: `/`, `/new`, `/e/{id}`, `/e/{id}/answer`, `/e/{id}/plan`, `/e/{id}/bill`.
 - `VITE_API_URL` sets the API address, default `http://localhost:8000`. `VITE_FAKE=1` uses built-in sample data and no API.
-- A half-finished event is kept in the tab (session storage) until it is created, cleared or the tab closes. It is not sent anywhere.
+- A half-finished event or answer is kept in the browser (local storage) for 3 days, until it is created, saved or cleared. It is not sent anywhere.
 - Tokens live in browser storage, keyed by event id. They never appear in an address.

@@ -152,7 +152,7 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
       {editing && (
         <form onSubmit={save} className="form edit-form">
           <Budget value={money} guests={guests} onChange={setMoney} />
-          <MenuEditor rows={menu} onChange={setMenu} />
+          <MenuEditor rows={menu} onChange={setMenu} place={event.place} />
           <div className="button-row">
             <button className="button" aria-disabled={busy}>{busy ? 'Saving' : 'Save menu and budget'}</button>
             <button type="button" className="button quiet" onClick={() => show(false)}>Cancel</button>

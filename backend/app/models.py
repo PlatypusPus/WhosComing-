@@ -301,3 +301,26 @@ class PlaceFound(Strict):
 
 class PlacesFound(Strict):
     places: list[PlaceFound]
+
+
+# Restaurant menus, shared between organisers. See app/menus.py.
+
+
+class MenuDish(Strict):
+    name: Name
+    price_rupees: int = Field(ge=0, le=100_000)
+    diet: Diet | None = None  # None when the page did not say, so the organiser must choose
+    portions_quarters: int = Field(default=4, ge=1, le=80)
+
+
+class MenuFound(Strict):
+    place: str
+    dishes: list[MenuDish]
+    source: Literal["link", "organiser"]  # read from a menu page by Gemini, or confirmed by an organiser
+    saved_on: str  # date, such as 2026-12-19
+    url: str = ""
+
+
+class MenuRead(Strict):
+    place: Annotated[str, StringConstraints(strip_whitespace=True, min_length=3, max_length=80)]
+    url: Annotated[str, StringConstraints(strip_whitespace=True, pattern=r"^https://[^\s]{4,490}$")]

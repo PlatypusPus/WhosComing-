@@ -1,6 +1,6 @@
 AWSTemplateFormatVersion: "2010-09-09"
 Transform: AWS::Serverless-2016-10-31
-Description: Who's Coming? One HTTP API, one Lambda function, one DynamoDB table and one static website.
+Description: Who's Coming? One HTTP API, one Lambda function, two DynamoDB tables and one static website.
 
 # The website address and the allowed origin
 #
@@ -36,6 +36,21 @@ Parameters:
       - apac.amazon.nova-lite-v1:0 # inference profile, may run in another Asia Pacific region
     Description: Nova Lite, directly or through its Asia Pacific inference profile.
 
+  MenusMode:
+    Type: String
+    Default: fake
+    AllowedValues: [fake, gemini]
+    Description: fake gives a sample menu for any link. gemini reads the page with Google's Gemini API, using the key in GeminiKeyName.
+  GeminiKeyName:
+    Type: String
+    Default: /whoscoming/gemini-key
+    AllowedPattern: "^/[A-Za-z0-9/_.-]+$"
+    Description: Parameter Store SecureString that holds the Gemini API key. Put there by hand, never in this repository.
+  GeminiModel:
+    Type: String
+    Default: gemini-3.5-flash-lite
+    Description: A stable Gemini model that supports the URL context tool.
+
 Conditions:
   UseOwnWebsite: !Equals [!Ref AllowedOrigin, ""]
   UseDomain: !Not [!Equals [!Ref DomainName, ""]]
@@ -66,6 +81,21 @@ Resources:
       # uses a key owned by AWS, which is free. SSEEnabled would only switch to
       # a key in this account, with a charge for each use.
 
+  MenusTable:
+    Type: AWS::DynamoDB::Table
+    # Restaurant menus shared between organisers. Kept 90 days. Nothing personal.
+    DeletionPolicy: Delete
+    UpdateReplacePolicy: Retain
+    Properties:
+      BillingMode: PAY_PER_REQUEST
+      AttributeDefinitions:
+        - { AttributeName: place, AttributeType: S }
+      KeySchema:
+        - { AttributeName: place, KeyType: HASH }
+      TimeToLiveSpecification:
+        AttributeName: expires_at
+        Enabled: true
+
   # API
 
   ApiFunction:
@@ -86,6 +116,10 @@ Resources:
           NOTES: !Ref NotesMode
           PLACES: amazon
           MODEL_ID: !Ref ModelId
+          MENUS: !Ref MenusMode
+          MENUS_TABLE: !Ref MenusTable
+          GEMINI_KEY_PARAM: !Ref GeminiKeyName
+          GEMINI_MODEL: !Ref GeminiModel
           ALLOWED_ORIGIN: !If
             - UseOwnWebsite
             - !Sub "https://main.${WebsiteApp.DefaultDomain}"
@@ -103,6 +137,19 @@ Resources:
             - Effect: Allow
               Action: geo-places:SearchText
               Resource: !Sub "arn:${AWS::Partition}:geo-places:${AWS::Region}::provider/default"
+            - Effect: Allow
+              Action: [dynamodb:GetItem, dynamodb:PutItem]
+              Resource: !GetAtt MenusTable.Arn
+            # The Gemini key, and only that one parameter. AWS's own key for Parameter Store decrypts it.
+            - Effect: Allow
+              Action: ssm:GetParameter
+              Resource: !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${GeminiKeyName}"
+            - Effect: Allow
+              Action: kms:Decrypt
+              Resource: "*"
+              Condition:
+                StringEquals:
+                  kms:ViaService: !Sub "ssm.${AWS::Region}.amazonaws.com"
       # One entry per call in docs/CONTRACT.md. A new call must be added here too.
       # Listing them keeps other paths away from the function, lets API Gateway
       # answer browser preflight checks, and gives the access log useful names.
@@ -117,6 +164,8 @@ Resources:
         PlanOrder: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: "/events/{id}/order" } }
         Demo: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /demo } }
         FindPlaces: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /places } }
+        GetMenu: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: GET, Path: /menus } }
+        ReadMenu: { Type: HttpApi, Properties: { ApiId: !Ref HttpApi, Method: POST, Path: /menus } }
 
   # Permission for the one model, created only when NotesMode is bedrock.
   # An inference profile needs two grants: the profile itself, and the model in

@@ -193,6 +193,24 @@ export async function fakeCall(
     })
     return { ...made, unlock_person_id: 'rohan' }
   }
+  if (root.startsWith('menus')) {
+    const place = (body as { place?: string })?.place ?? new URLSearchParams(root.split('?')[1]).get('place') ?? ''
+    const key = `fake-menu:${place.toLowerCase()}`
+    if (method === 'GET') {
+      const kept = localStorage.getItem(key)
+      if (!kept) throw new ApiError(404, 'No menu is saved for this restaurant yet.')
+      return JSON.parse(kept)
+    }
+    const found = {
+      place, source: 'link', saved_on: '2026-12-19', url: (body as { url: string }).url,
+      dishes: [
+        { name: 'Sample paneer tikka', price_rupees: 240, diet: 'veg', portions_quarters: 4 },
+        { name: 'Sample dal', price_rupees: 160, diet: null, portions_quarters: 4 },
+      ],
+    }
+    localStorage.setItem(key, JSON.stringify(found))
+    return found
+  }
   if (root === 'places')
     return { places: [{ name: 'Sample Kitchen', address: '1 Example Road, Sample Nagar', place: 'Sample Kitchen, Sample Nagar' }] }
   if (!id) {

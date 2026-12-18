@@ -91,6 +91,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
   const [step, setStep] = useDraft('create:screen', 0)
   const [dir, setDir] = useState<'on' | 'back'>('on')
   const [reached, setReached] = useDraft('create:reached-screen', 0)
+  const [resumed] = useState(() => reached > 0) // a draft from an earlier visit was opened
   const [made, setMade] = useState<ReadyProps | null>(null)
   const [title, setTitle] = useDraft('create:title', '')
   const [savedDay, setDay] = useDraft('create:day', '')
@@ -202,7 +203,10 @@ function Steps({ startAgain }: { startAgain: () => void }) {
           </ol>
         </nav>
         <form onSubmit={submit} className="form">
-          <div key={step} className="step-body" data-dir={dir}>
+          {resumed && step > 0 && (
+        <p className="resume">Carrying on from where you left off. <button type="button" className="text-link" onClick={startAgain}>Start a new event instead</button></p>
+      )}
+      <div key={step} className="step-body" data-dir={dir}>
           {step === 0 && (
             <>
               <section>
@@ -295,7 +299,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
           {step === 8 && (
             <section>
               <p>Add what the restaurant offers. You can also do this later, before you plan the order.</p>
-              <MenuEditor rows={menu} onChange={setMenu} draft="create:menu-text" />
+              <MenuEditor rows={menu} onChange={setMenu} draft="create:menu-text" place={place} />
             </section>
           )}
 

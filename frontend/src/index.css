@@ -547,3 +547,8 @@ main.page { animation: rise .45s cubic-bezier(.2, .8, .3, 1); }
 .bill-one + .bill-one { padding-top: 22px; border-top: 2px dashed var(--line); }
 .pills-label { align-self: center; font-weight: 700; margin-right: 4px; }
 .bill-result h3 { margin: 6px 0 0; }
+.menu-finder { display: grid; gap: 8px; margin-bottom: 18px; }
+.saved-menu { display: grid; gap: 10px; padding: 14px 16px; border-radius: 16px; background: #fff; animation: rise .4s cubic-bezier(.2, .8, .3, 1); }
+.saved-menu p { margin: 0; }
+.menu-link-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.resume { margin: 0 0 8px; font-size: .9375rem; }

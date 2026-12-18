@@ -7,11 +7,14 @@ Everything is in Sydney (`ap-southeast-2`), in two CloudFormation stacks. `templ
 | API Gateway HTTP API | Public address of the API, request limit, browser access rules | 1.29 per million requests | 0.15 |
 | Lambda function | Runs the Python code, 1,769 MB | 0.20 per million requests, 0.0000166667 per GB-second | 0.37, or 0 within the free allowance |
 | DynamoDB table | Events and answers, deleted after 30 days | 0.1425 per million reads, 0.71 per million writes, first 25 GB stored free | 0.05 |
+| Second DynamoDB table | Restaurant menus shared between organisers, deleted after 90 days | same as above | under 0.01 |
+| Parameter Store, one SecureString | The Gemini key, put there by hand | standard parameters are free | 0 |
 | CloudWatch, two log groups | Function logs and API access logs, kept 7 days | 0.67 per GB written | 0.06 |
 | Amplify app and branch | Hosts the website | 0.15 per GB served, 0.023 per GB stored | 0.01 |
 | S3 bucket | Backend packages, deleted after 30 days | 0.025 per GB stored | under 0.01 |
 | Bedrock, Nova Lite (off by default) | Reads food notes | 0.063 per million input tokens, 0.252 per million output | 0.03 |
 | Amazon Location Service | Finds restaurants on the create page | 4.00 per 1,000 searches, the price for results that are saved | 0.16 |
+| Google Gemini API (off by default, not AWS) | Reads a menu page the organiser links to | billed by Google to Shovn's paid key; the Flash-Lite price was not checked here | capped at 30 reads a day |
 | Two permission sets (IAM) | The function's role, and a Bedrock policy only when it is on | free | 0 |
 
 **Total: about 0.86 dollars a month, or 0.46 with Lambda's free allowance.** This is an estimate, not a bill.

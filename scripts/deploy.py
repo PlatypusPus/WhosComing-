@@ -50,6 +50,8 @@ def main():
     parser = option_parser(__doc__)
     parser.add_argument("--notes", choices=["fake", "bedrock"], default="fake",
                         help="how food notes are read (default: fake, no AI)")  # fmt: skip
+    parser.add_argument("--menus", choices=["fake", "gemini"],
+                        help="how menu links are read: fake, or gemini with the key in Parameter Store. Remembered by later deployments")  # fmt: skip
     parser.add_argument("--domain", help="own website address. Remembered by later deployments")
     options = parser.parse_args()
     print(f"""This will use profile {options.profile} in {options.region} to:
@@ -76,7 +78,8 @@ The resources are listed in infra/README.md.""")
         "--s3-bucket", bucket, "--output-template-file", packaged)  # fmt: skip
     deploy_stack(aws, MAIN_STACK, packaged, "--capabilities", "CAPABILITY_IAM",
                  "--parameter-overrides", f"NotesMode={options.notes}",
-                 *([f"DomainName={options.domain}"] if options.domain else []))  # fmt: skip
+                 *([f"DomainName={options.domain}"] if options.domain else []),
+                 *([f"MenusMode={options.menus}"] if options.menus else []))  # fmt: skip
 
     outputs = aws.outputs(MAIN_STACK)
     build_website(outputs["ApiUrl"])

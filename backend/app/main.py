@@ -20,7 +20,7 @@ from mangum import Mangum
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from . import demo as sample
-from . import notes, places
+from . import menus, notes, places
 from .models import (
     MAX_PEOPLE,
     AnswerIn,
@@ -31,6 +31,9 @@ from .models import (
     EventPatch,
     EventView,
     Joined,
+    MenuDish,
+    MenuFound,
+    MenuRead,
     NoteIn,
     NoteReading,
     OrderPlan,
@@ -48,6 +51,7 @@ from .store import Snapshot, make_store
 MAX_BODY = 64 * 1024
 SAVE_TRIES = 10
 SEARCHES_A_DAY = 100  # for everyone together. 100 cost 0.40 US dollars.
+MENU_READS_A_DAY = 30  # Gemini reads for everyone together. Each is one short call to a small model.
 
 log = logging.getLogger("whoscoming")
 log.setLevel(logging.INFO)
@@ -308,6 +312,10 @@ def create_event(body: EventIn) -> Created:
     token = new_token()
     snapshot = new_event(body, token)
     store.create(snapshot)
+    try:  # sharing the menu is extra, so it never stops the event being made
+        menus.save_confirmed(body.place, [MenuDish(**d.model_dump(exclude={"id"})) for d in body.menu])
+    except Exception as error:
+        log.warning("menu not shared: %s", type(error).__name__)
     return Created(event_id=snapshot.event.id, organiser_token=token)
 
 
@@ -447,6 +455,31 @@ def find_places(body: PlaceSearch) -> PlacesFound:
         raise HTTPException(
             503, "Restaurant search is not working right now. Please type the place."
         ) from None
+
+
+@app.get("/menus")
+def get_menu(place: str = "") -> MenuFound:
+    found = menus.get(place) if 3 <= len(place) <= 80 else None
+    if not found:
+        raise HTTPException(404, "No menu is saved for this restaurant yet.")
+    return found
+
+
+@app.post("/menus")
+def read_menu(body: MenuRead) -> MenuFound:
+    if not store.take_search(MENU_READS_A_DAY, kind="MENUREADS"):
+        raise HTTPException(429, "Menu reading has reached its limit for today. Please paste the menu.")
+    try:
+        return menus.read(body.place, body.url)
+    except menus.Refused as error:
+        raise HTTPException(422, str(error)) from None
+    except menus.NothingFound:
+        raise HTTPException(422, "No dishes with prices were found on that page. Please paste the menu.") from None
+    except menus.NotSetUp:
+        raise HTTPException(503, "Reading a menu from a link is not set up. Please paste the menu.") from None
+    except Exception as error:  # extra, so it never shows as a crash
+        log.warning("menu read failed: %s", type(error).__name__)
+        raise HTTPException(503, "The menu could not be read right now. Please paste the menu.") from None
 
 
 @app.post("/demo", status_code=201)

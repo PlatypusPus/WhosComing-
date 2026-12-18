@@ -1,6 +1,6 @@
 // Turns pasted text into names and menu rows. Nothing is guessed silently:
 // a dish with no diet written on it comes back with an empty diet to fill in.
-import type { Diet, Dish } from '../types'
+import type { Diet, Dish, MenuDish } from '../types'
 
 export interface DishDraft {
   id: string
@@ -96,3 +96,8 @@ export function canEat(person: Diet, dish: Diet): boolean {
   if (person === 'veg') return dish !== 'nonveg'
   return dish === 'jain'
 }
+
+/** Lines the menu box understands, such as "Dal 120 jain feeds 1.5". A dish with no diet is left for the organiser to choose. */
+export const linesOf = (dishes: MenuDish[]): string =>
+  dishes.map((d) => [d.name, d.price_rupees, d.diet ?? '', d.portions_quarters !== 4 ? `feeds ${d.portions_quarters / 4}` : ''].filter(Boolean).join(' ')).join('\n')
+

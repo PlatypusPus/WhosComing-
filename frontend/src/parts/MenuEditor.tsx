@@ -4,6 +4,7 @@ import { quantity, rupees } from '../lib/format'
 import { blankDish, isBlank, parseMenu, type DishDraft } from '../lib/parse'
 import type { Diet } from '../types'
 import { DietMark } from './Food'
+import MenuFinder from './MenuFinder'
 
 const SIZES = [2, 3, 4, 5, 6, 8, 10, 12, 16, 20, 24, 32, 40]
 
@@ -17,7 +18,7 @@ Jeera aloo 140 veg feeds 1.5`
 const DIETS = { veg: 'veg', nonveg: 'non-veg', jain: 'Jain' }
 const ready = (d: DishDraft) => !!(d.name.trim() && d.price && d.diet)
 
-export default function MenuEditor({ rows, onChange, draft = '' }: { rows: DishDraft[]; onChange: (rows: DishDraft[]) => void; draft?: string }) {
+export default function MenuEditor({ rows, onChange, draft = '', place }: { rows: DishDraft[]; onChange: (rows: DishDraft[]) => void; draft?: string; place?: string }) {
   const [text, setText] = useDraft(draft, '') // pasted text not yet turned into dishes
   const [said, setSaid] = useState('')
   // Dishes being edited. A dish that still needs something starts open.
@@ -58,6 +59,7 @@ export default function MenuEditor({ rows, onChange, draft = '' }: { rows: DishD
 
   return (
     <div className="menu-editor">
+      {place !== undefined && <MenuFinder place={place} onFound={add} />}
       <div className="paste">
         <label htmlFor="menu-paste">Type or paste dishes, one on each line</label>
         <textarea

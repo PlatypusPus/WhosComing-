@@ -1,8 +1,8 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, test } from 'vitest'
 import type { EventView, OrderPlan, PersonView } from '../types'
 import { arrivalWaves, receive, step, still } from './arrivals'
 import { conditionSentence, inviteText, orderText, portions, quantity, rupees, whenText } from './format'
-import { canEat, mergeNames, parseMenu, parseNames } from './parse'
+import { canEat, linesOf, mergeNames, parseMenu, parseNames } from './parse'
 
 describe('format', () => {
   it('writes quarters for humans', () => {
@@ -115,4 +115,13 @@ describe('who walks in next', () => {
     expect(scene.seated).toEqual(['host', 'a', 'b', 'c', 'd'])
     expect(receive(still(event(before)), event(after), false).view.headcount).toBe(5)
   })
+})
+
+test('a menu found online goes into the menu box with its diet left open when unknown', () => {
+  const lines = linesOf([
+    { name: 'Dal', price_rupees: 120, diet: null, portions_quarters: 4 },
+    { name: 'Biryani pot', price_rupees: 600, diet: 'nonveg', portions_quarters: 12 },
+  ])
+  const dishes = parseMenu(lines)
+  expect(dishes.map((d) => [d.name, d.price, d.diet, d.quarters])).toEqual([['Dal', '120', '', 4], ['Biryani pot', '600', 'nonveg', 12]])
 })

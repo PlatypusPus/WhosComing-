@@ -63,12 +63,12 @@ class MemoryStore:
             self._events[snapshot.event.id] = saved
             return True
 
-    def take_search(self, limit: int) -> bool:
-        """Count one paid restaurant search. False if today's are used up."""
+    def take_search(self, limit: int, kind: str = "SEARCHES") -> bool:
+        """Count one paid call of this kind. False if today's are used up."""
         with self._lock:
-            if self._searches[today()] >= limit:
+            if self._searches[kind + today()] >= limit:
                 return False
-            self._searches[today()] += 1
+            self._searches[kind + today()] += 1
             return True
 
 
@@ -175,13 +175,13 @@ class DynamoStore:
             raise
         return True
 
-    def take_search(self, limit: int) -> bool:
-        """Count one paid restaurant search. False if today's are used up."""
+    def take_search(self, limit: int, kind: str = "SEARCHES") -> bool:
+        """Count one paid call of this kind. False if today's are used up."""
         try:
             # One step in the database, so requests at the same moment cannot pass the limit.
             self._client.update_item(
                 TableName=self._name,
-                Key={"PK": f"SEARCHES#{today()}", "SK": "COUNT"},
+                Key={"PK": f"{kind}#{today()}", "SK": "COUNT"},
                 UpdateExpression="SET expires_at = :end ADD used :one",
                 ConditionExpression="attribute_not_exists(used) OR used < :limit",
                 ExpressionAttributeValues={
