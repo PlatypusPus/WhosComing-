@@ -109,7 +109,7 @@ def save_confirmed(place: str, dishes: list[MenuDish]) -> None:
 
 PROMPT = """Read the restaurant menu {where} and list its dishes with prices in Indian rupees.
 Reply with JSON only, no other text: a list of objects with keys
-"name" (up to 40 characters), "price_rupees" (a whole number), and
+"name" (up to 40 characters, without diet labels such as "(veg)"), "price_rupees" (a whole number), and
 "diet" ("veg", "nonveg", "jain" or null when the page does not say).
 List only dishes whose price is printed on the page. Never guess a price.
 List at most 40 dishes, starting with main dishes. If there is no menu, reply []."""
