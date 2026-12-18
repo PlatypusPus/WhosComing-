@@ -18,7 +18,7 @@ Jeera aloo 140 veg feeds 1.5`
 const DIETS = { veg: 'veg', nonveg: 'non-veg', jain: 'Jain' }
 const ready = (d: DishDraft) => !!(d.name.trim() && d.price && d.diet)
 
-export default function MenuEditor({ rows, onChange, draft = '', place }: { rows: DishDraft[]; onChange: (rows: DishDraft[]) => void; draft?: string; place?: string }) {
+export default function MenuEditor({ rows, onChange, draft = '', place, onSample }: { rows: DishDraft[]; onChange: (rows: DishDraft[]) => void; draft?: string; place?: string; onSample?: () => void }) {
   const [text, setText] = useDraft(draft, '') // pasted text not yet turned into dishes
   const [said, setSaid] = useState('')
   // Dishes being edited. A dish that still needs something starts open.
@@ -76,7 +76,7 @@ export default function MenuEditor({ rows, onChange, draft = '', place }: { rows
             Add these dishes
           </button>
           {!used.length && (
-            <button type="button" className="button quiet" onClick={() => add(SAMPLE, 'Added the sample menu with')}>
+            <button type="button" className="button quiet" onClick={() => { add(SAMPLE, 'Added the sample menu with'); onSample?.() }}>
               Use a sample menu
             </button>
           )}

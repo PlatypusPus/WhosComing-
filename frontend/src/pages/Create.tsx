@@ -105,6 +105,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
   const [typed, setTyped] = useDraft('create:typed', '')
   const [money, setMoney] = useDraft<Money>('create:money', { budget: '', each: 300, people: null, tax: '5', fee: '0' })
   const [menu, setMenu] = useDraft<DishDraft[]>('create:menu', [])
+  const [sampleMenu, setSampleMenu] = useDraft('create:sample-menu', false) // invented dishes are never shared
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
@@ -163,6 +164,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
         names: coming,
         budget_rupees: Number(budgetOf(money, total)), tax_percent: Number(money.tax), fee_rupees: Number(money.fee),
         menu: menu.filter((d) => !isBlank(d)).map(toDish),
+        share_menu: !sampleMenu,
       })
       remember(created.event_id, { title: title.trim(), organiser: created.organiser_token })
       window.scrollTo(0, 0)
@@ -299,7 +301,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
           {step === 8 && (
             <section>
               <p>Add what the restaurant offers. You can also do this later, before you plan the order.</p>
-              <MenuEditor rows={menu} onChange={setMenu} draft="create:menu-text" place={place} />
+              <MenuEditor rows={menu} onChange={setMenu} draft="create:menu-text" place={place} onSample={() => setSampleMenu(true)} />
             </section>
           )}
 

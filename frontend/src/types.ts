@@ -87,6 +87,7 @@ export interface EventIn {
   tax_percent: number
   fee_rupees: number
   menu: Dish[]
+  share_menu?: boolean
 }
 
 export interface EventPatch {

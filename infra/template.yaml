@@ -38,9 +38,9 @@ Parameters:
 
   MenusMode:
     Type: String
-    Default: fake
-    AllowedValues: [fake, gemini]
-    Description: fake gives a sample menu for any link. gemini reads the page with Google's Gemini API, using the key in GeminiKeyName.
+    Default: "off"
+    AllowedValues: ["off", fake, gemini]
+    Description: off says reading links is not set up. fake gives a sample menu for any link, for testing. gemini reads the page with Google's Gemini API, using the key in GeminiKeyName.
   GeminiKeyName:
     Type: String
     Default: /whoscoming/gemini-key

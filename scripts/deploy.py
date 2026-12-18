@@ -50,8 +50,8 @@ def main():
     parser = option_parser(__doc__)
     parser.add_argument("--notes", choices=["fake", "bedrock"], default="fake",
                         help="how food notes are read (default: fake, no AI)")  # fmt: skip
-    parser.add_argument("--menus", choices=["fake", "gemini"],
-                        help="how menu links are read: fake, or gemini with the key in Parameter Store. Remembered by later deployments")  # fmt: skip
+    parser.add_argument("--menus", choices=["off", "fake", "gemini"],
+                        help="how menu links are read: off, fake, or gemini with the key in Parameter Store. Remembered by later deployments")  # fmt: skip
     parser.add_argument("--domain", help="own website address. Remembered by later deployments")
     options = parser.parse_args()
     print(f"""This will use profile {options.profile} in {options.region} to:

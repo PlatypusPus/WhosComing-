@@ -173,6 +173,7 @@ class EventIn(Strict):
     tax_percent: Tax = 5
     fee_rupees: int = Field(default=0, ge=0, le=100_000)
     menu: Menu = []
+    share_menu: bool = True  # False when the menu is the built-in sample, so invented dishes are never shared
 
 
 class EventPatch(Strict):

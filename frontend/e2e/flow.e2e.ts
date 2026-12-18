@@ -35,7 +35,7 @@ const guest = (page: Page, name: string) => page.locator('[data-pid]').filter({ 
 test('two guests answer, a condition is met, and the order is planned', async ({ browser }) => {
   const [organiser, asha, rahul] = await Promise.all([visitor(browser), visitor(browser), visitor(browser)])
 
-  await planAndPlace(organiser.page, 'Saturday lunch', 'Corner Kitchen')
+  await planAndPlace(organiser.page, 'Saturday lunch', 'Test Kitchen (browser test)')
   await organiser.page.getByLabel('Your name').fill('Meera')
   await next(organiser.page)
   await organiser.page.getByLabel('Add names').fill('Asha, Rahul')

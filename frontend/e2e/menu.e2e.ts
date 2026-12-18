@@ -3,7 +3,7 @@ import { next, planAndPlace } from './create'
 
 test('a half-finished event survives a reload, and dishes are edited on the menu card', async ({ page }) => {
   await page.setViewportSize({ width: 360, height: 740 })
-  await planAndPlace(page, 'Lunch', 'Corner Kitchen')
+  await planAndPlace(page, 'Lunch', 'Test Kitchen (browser test)')
   await page.getByLabel('Your name').fill('Meera')
   for (let i = 0; i < 4; i++) await next(page) // names, budget for each person, total, menu
   const box = page.getByLabel('Type or paste dishes')
@@ -36,6 +36,7 @@ test('a half-finished event survives a reload, and dishes are edited on the menu
 })
 
 test('a menu read from a link is checked, then offered to the next event at that restaurant', async ({ page }) => {
+  test.skip(!!process.env.SITE_URL, 'Uses the local stand-in for Gemini, so it would put invented dishes in the live menus table')
   const place = `Link Test Kitchen ${Date.now()}` // its own restaurant, so other tests never see its menu
   await planAndPlace(page, 'Lunch', place)
   await page.getByLabel('Your name').fill('Meera')

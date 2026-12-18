@@ -96,3 +96,18 @@ def test_a_new_event_shares_its_menu_for_that_restaurant():
 def test_the_final_text_is_found_in_a_reply_of_any_shape():
     reply = {"outputs": [{"type": "thought", "text": "Looking"}, {"type": "text", "text": '[{"name": "Dal"}]'}]}
     assert menus.last_text(reply) == '[{"name": "Dal"}]'
+
+
+def test_switched_off_it_says_to_paste_and_never_gives_sample_dishes(monkeypatch):
+    monkeypatch.setenv("MENUS", "off")
+    reply = client.post("/menus", json={"place": "Corner Kitchen", "url": URL})
+    assert reply.status_code == 503 and "not set up" in reply.json()["detail"]
+
+
+def test_the_built_in_sample_menu_is_never_shared():
+    data = {
+        "title": "Lunch", "host_name": "Meera", "budget_rupees": 1000, "place": "Real Place", "share_menu": False,
+        "menu": [{"id": "dal", "name": "Dal", "price_rupees": 120, "portions_quarters": 4, "diet": "jain"}],
+    }  # fmt: skip
+    assert client.post("/events", json=data).status_code == 201
+    assert client.get("/menus", params={"place": "Real Place"}).status_code == 404

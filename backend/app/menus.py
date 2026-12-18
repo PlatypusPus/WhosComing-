@@ -163,7 +163,10 @@ def gemini_key() -> str:
 
 
 def ask_gemini(prompt: str) -> str:
-    if os.environ.get("MENUS", "fake") != "gemini":
+    mode = os.environ.get("MENUS", "fake")
+    if mode == "off":
+        raise NotSetUp
+    if mode != "gemini":
         return json.dumps(SAMPLE)
     body = json.dumps({
         "model": os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"),

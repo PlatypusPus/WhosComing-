@@ -293,7 +293,7 @@ def new_person(name: str) -> Person:
 
 def new_event(body: EventIn, organiser_token: str, is_sample: bool = False) -> Snapshot:
     event = Event(
-        **body.model_dump(exclude={"names"}),
+        **body.model_dump(exclude={"names", "share_menu"}),
         id=secrets.token_urlsafe(16),  # 128 random bits
         organiser_token_hash=hash_token(organiser_token),
         is_sample=is_sample,
@@ -313,7 +313,8 @@ def create_event(body: EventIn) -> Created:
     snapshot = new_event(body, token)
     store.create(snapshot)
     try:  # sharing the menu is extra, so it never stops the event being made
-        menus.save_confirmed(body.place, [MenuDish(**d.model_dump(exclude={"id"})) for d in body.menu])
+        if body.share_menu:
+            menus.save_confirmed(body.place, [MenuDish(**d.model_dump(exclude={"id"})) for d in body.menu])
     except Exception as error:
         log.warning("menu not shared: %s", type(error).__name__)
     return Created(event_id=snapshot.event.id, organiser_token=token)
