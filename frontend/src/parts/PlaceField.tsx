@@ -47,7 +47,7 @@ export default function PlaceField({ value, onChange }: { value: string; onChang
         />
         <button type="button" className="button quiet" onClick={search} disabled={query.length < 3} aria-disabled={busy}>Find</button>
       </div>
-      <p className="hint" id="place-hint">Type any place. To find a restaurant, add its area, such as "biryani in Indiranagar".</p>
+      <p className="hint" id="place-hint">Type any place. To find a restaurant, type its name or a dish and an area, such as "ghee roast in Kadri". Mangalore comes first.</p>
       <p role="status" className="said">{said}</p>
       {found.length > 0 && (
         <>

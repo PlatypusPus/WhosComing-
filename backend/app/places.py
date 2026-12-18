@@ -11,7 +11,8 @@ from functools import lru_cache
 
 from .models import PlaceFound
 
-MIDDLE_OF_INDIA = [78.9629, 20.5937]  # a search must start somewhere
+# Searches start in Mangalore (Hampankatta), so its restaurants come first. Naming another city still finds that city.
+MANGALORE = [74.8430, 12.8698]  # longitude, latitude
 NEARBY_METRES = 3000
 FOOD = {
     "restaurant", "fast_food", "take_out_and_delivery_only", "casual_dining", "fine_dining",
@@ -32,7 +33,7 @@ def find_places(query: str, take_search: Callable[[], bool]) -> list[PlaceFound]
             raise SearchLimit
         return ask_amazon(text, **where) if use_amazon() else SAMPLE
 
-    items = search(query, BiasPosition=MIDDLE_OF_INDIA)
+    items = search(query, BiasPosition=MANGALORE)
     found = [item for item in items if is_food(item)]
     if not found and items and items[0].get("PlaceType") != "PointOfInterest":
         # "biryani in Indiranagar" can return only Indiranagar. So look for biryani there.

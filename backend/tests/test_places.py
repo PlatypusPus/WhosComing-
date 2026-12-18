@@ -58,6 +58,7 @@ def test_finds_food_places_and_tells_branches_apart(amazon):
     assert found[0]["address"] == "Somewhere, India"
     assert len(calls) == 1
     assert calls[0]["IntendedUse"] == "Storage"  # AWS requires it for saved results
+    assert calls[0]["BiasPosition"] == places.MANGALORE  # Mangalore's restaurants come first
 
 
 @pytest.mark.parametrize(
