@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, messageOf, statusOf } from '../api'
 import { conditionSentence, namesOf, titleOf, whenText } from '../lib/format'
+import { clearDraft, useDraft } from '../lib/draft'
 import { leave } from '../lib/handoff'
 import { canEat, nameKey } from '../lib/parse'
 import { eventPath, go } from '../lib/route'
@@ -123,17 +124,19 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
   switchName: () => void
 }) {
   const others = event.people.filter((p) => p.id !== person.id)
-  const [answer, setAnswer] = useState<AnswerIn['answer'] | ''>(person.answer === 'none' ? '' : person.answer)
-  const [needs, setNeeds] = useState(person.needs_people)
-  const [total, setTotal] = useState(person.needs_total)
+  // Kept in this browser until saved, so a refresh loses nothing.
+  const d = `answer:${event.id}:${person.id}:`
+  const [answer, setAnswer] = useDraft<AnswerIn['answer'] | ''>(d + 'answer', person.answer === 'none' ? '' : person.answer)
+  const [needs, setNeeds] = useDraft(d + 'needs', person.needs_people)
+  const [total, setTotal] = useDraft(d + 'total', person.needs_total)
   const [search, setSearch] = useState('')
-  const [diet, setDiet] = useState(person.diet)
-  const [hunger, setHunger] = useState(person.hunger)
-  const [liked, setLiked] = useState(person.liked)
-  const [avoided, setAvoided] = useState(person.avoided)
-  const [note, setNote] = useState(saved.notes?.[person.id] ?? '')
+  const [diet, setDiet] = useDraft(d + 'diet', person.diet)
+  const [hunger, setHunger] = useDraft(d + 'hunger', person.hunger)
+  const [liked, setLiked] = useDraft(d + 'liked', person.liked)
+  const [avoided, setAvoided] = useDraft(d + 'avoided', person.avoided)
+  const [note, setNote] = useDraft(d + 'note', saved.notes?.[person.id] ?? '')
   // The note text that has been read. Saving waits until this matches the note.
-  const [read, setRead] = useState(note.trim())
+  const [read, setRead] = useState((saved.notes?.[person.id] ?? '').trim())
   const [reading, setReading] = useState<{ message: string; hunger: boolean; failed?: boolean } | null>(null)
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
@@ -151,7 +154,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
   const food = answer === 'yes' || answer === 'if'
   // One question a screen. Saying no needs only the first.
   const screens = ['coming', ...(food ? ['eat', ...(event.menu.length ? ['like'] : []), 'note'] : [])]
-  const [at, setAt] = useState(0)
+  const [at, setAt] = useDraft(d + 'at', 0)
   const [dir, setDir] = useState<'on' | 'back'>('on')
   const screen = screens[Math.min(at, screens.length - 1)]
   const last = screen === screens[screens.length - 1]
@@ -214,6 +217,7 @@ function AnswerForm({ event, person, token, saved, apply, refresh, switchName }:
           food_note: food ? note.trim() : '',
         })
         if (food) remember(event.id, { notes: { [person.id]: note.trim() } })
+        clearDraft(d)
         leave(event, after)
         apply(after)
         return go(eventPath(event.id))

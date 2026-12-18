@@ -88,22 +88,22 @@ export default function Create() {
 }
 
 function Steps({ startAgain }: { startAgain: () => void }) {
-  const [step, setStep] = useDraft('screen', 0)
+  const [step, setStep] = useDraft('create:screen', 0)
   const [dir, setDir] = useState<'on' | 'back'>('on')
-  const [reached, setReached] = useDraft('reached-screen', 0)
+  const [reached, setReached] = useDraft('create:reached-screen', 0)
   const [made, setMade] = useState<ReadyProps | null>(null)
-  const [title, setTitle] = useDraft('title', '')
-  const [savedDay, setDay] = useDraft('day', '')
-  const [time, setTime] = useDraft('time', '13:00')
-  const [place, setPlace] = useDraft('place', '')
-  const [host, setHost] = useDraft('host', '')
-  const [eating, setEating] = useDraft('eating', true)
-  const [treating, setTreating] = useDraft('treating', false)
-  const [note, setNote] = useDraft('note', '')
-  const [names, setNames] = useDraft<string[]>('names', [])
-  const [typed, setTyped] = useState('')
-  const [money, setMoney] = useDraft<Money>('money', { budget: '', each: 300, people: null, tax: '5', fee: '0' })
-  const [menu, setMenu] = useDraft<DishDraft[]>('menu', [])
+  const [title, setTitle] = useDraft('create:title', '')
+  const [savedDay, setDay] = useDraft('create:day', '')
+  const [time, setTime] = useDraft('create:time', '13:00')
+  const [place, setPlace] = useDraft('create:place', '')
+  const [host, setHost] = useDraft('create:host', '')
+  const [eating, setEating] = useDraft('create:eating', true)
+  const [treating, setTreating] = useDraft('create:treating', false)
+  const [note, setNote] = useDraft('create:note', '')
+  const [names, setNames] = useDraft<string[]>('create:names', [])
+  const [typed, setTyped] = useDraft('create:typed', '')
+  const [money, setMoney] = useDraft<Money>('create:money', { budget: '', each: 300, people: null, tax: '5', fee: '0' })
+  const [menu, setMenu] = useDraft<DishDraft[]>('create:menu', [])
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const sending = useRef(false)
@@ -295,7 +295,7 @@ function Steps({ startAgain }: { startAgain: () => void }) {
           {step === 8 && (
             <section>
               <p>Add what the restaurant offers. You can also do this later, before you plan the order.</p>
-              <MenuEditor rows={menu} onChange={setMenu} />
+              <MenuEditor rows={menu} onChange={setMenu} draft="create:menu-text" />
             </section>
           )}
 

@@ -1,4 +1,5 @@
 import { useState, type MouseEvent } from 'react'
+import { useDraft } from '../lib/draft'
 import { quantity, rupees } from '../lib/format'
 import { blankDish, isBlank, parseMenu, type DishDraft } from '../lib/parse'
 import type { Diet } from '../types'
@@ -16,8 +17,8 @@ Jeera aloo 140 veg feeds 1.5`
 const DIETS = { veg: 'veg', nonveg: 'non-veg', jain: 'Jain' }
 const ready = (d: DishDraft) => !!(d.name.trim() && d.price && d.diet)
 
-export default function MenuEditor({ rows, onChange }: { rows: DishDraft[]; onChange: (rows: DishDraft[]) => void }) {
-  const [text, setText] = useState('')
+export default function MenuEditor({ rows, onChange, draft = '' }: { rows: DishDraft[]; onChange: (rows: DishDraft[]) => void; draft?: string }) {
+  const [text, setText] = useDraft(draft, '') // pasted text not yet turned into dishes
   const [said, setSaid] = useState('')
   // Dishes being edited. A dish that still needs something starts open.
   const [open, setOpen] = useState(() => rows.filter((r) => !ready(r)).map((r) => r.id))

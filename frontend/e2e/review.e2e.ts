@@ -169,3 +169,27 @@ test('the organiser can free a name for a guest who changed browser', async ({ b
   await other.getByRole('button', { name: 'Save my answer' }).click()
   await expect(other.locator('.count-number')).toHaveText('0')
 })
+
+test('a refresh in the middle of creating an event or answering loses nothing', async ({ page, request }) => {
+  await page.goto('/new')
+  await page.getByLabel('What is it?').fill('Refresh lunch')
+  await next(page)
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Next month' })).toBeVisible() // still on the day screen
+  await page.getByRole('button', { name: 'Back', exact: true }).click()
+  await expect(page.getByLabel('What is it?')).toHaveValue('Refresh lunch')
+
+  const { id, view } = await make(request)
+  await join(page, id, 'Asha')
+  await pick(page, 'Yes')
+  await moveTo(page, page.getByText('No meat or egg'))
+  await pick(page, 'No meat or egg')
+  await moveTo(page, page.getByLabel('Anything else about food?'))
+  await page.getByLabel('Anything else about food?').fill('half typed')
+  await page.reload()
+  await expect(page.getByLabel('Anything else about food?')).toHaveValue('half typed')
+  await page.getByLabel('Anything else about food?').fill('')
+  await page.getByRole('button', { name: 'Save my answer' }).click()
+  await expect(page.locator('.count')).toBeVisible()
+  expect((await view()).people[0].diet).toBe('veg')
+})
