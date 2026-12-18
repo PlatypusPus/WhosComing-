@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { paiseOf, settle, splitBill, type BillLine } from '../lib/bill'
-import { readBill, type ReadBill } from '../lib/receipt'
+import { inkLevel, readBill, rowsOf, scoreOf, type ReadBill } from '../lib/receipt'
 import { rupees, titleOf } from '../lib/format'
 import { eventPath } from '../lib/route'
 import { useEvent } from '../lib/useEvent'
@@ -45,12 +45,45 @@ function start(event: EventView): OneBill[] {
   }]
 }
 
-/** Reads the photo on this phone with Tesseract.js. The files come from this site, so the photo goes nowhere. */
+/** Turns the photo grey and about 1800 pixels wide, then, if asked, pure black and white. */
+function prepare(img: ImageBitmap, blackAndWhite: boolean) {
+  const scale = Math.min(2, 1800 / img.width)
+  const canvas = document.createElement('canvas')
+  canvas.width = Math.round(img.width * scale)
+  canvas.height = Math.round(img.height * scale)
+  const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+  ctx.filter = 'grayscale(1) contrast(1.6)'
+  ctx.drawImage(img, 0, 0, canvas.width, canvas.height)
+  if (!blackAndWhite) return canvas
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height)
+  const px = data.data
+  const hist = Array<number>(256).fill(0)
+  for (let i = 0; i < px.length; i += 4) hist[px[i]]++
+  const level = inkLevel(hist)
+  for (let i = 0; i < px.length; i += 4) px[i] = px[i + 1] = px[i + 2] = px[i] > level ? 255 : 0
+  ctx.putImageData(data, 0, 0)
+  return canvas
+}
+
+/**
+ * Reads the photo on this phone with Tesseract.js. The files come from this site, so the photo goes nowhere.
+ * Two tries, measured on real bills: black and white with automatic layout, then the grey photo read as one block.
+ * The second runs only when the first does not add up.
+ */
 async function readPhoto(file: File) {
   const { createWorker } = await import('tesseract.js')
   const worker = await createWorker('eng', 1, { workerPath: '/ocr/worker.min.js', corePath: '/ocr', langPath: '/ocr', workerBlobURL: false })
+  const img = await createImageBitmap(file) // turned the right way up from the photo's own data
+  const read = async (image: HTMLCanvasElement, layout: string) => {
+    await worker.setParameters({ tessedit_pageseg_mode: layout as never, user_defined_dpi: '300' })
+    const { blocks } = (await worker.recognize(image, {}, { blocks: true })).data
+    return readBill(rowsOf((blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines))))
+  }
   try {
-    return readBill((await worker.recognize(file)).data.text)
+    const first = await read(prepare(img, true), '3')
+    if (scoreOf(first) === 3) return first
+    const second = await read(prepare(img, false), '6')
+    return scoreOf(second) > scoreOf(first) ? second : first
   } finally {
     await worker.terminate()
   }
@@ -62,7 +95,7 @@ function Photo({ onRead }: { onRead: (found: ReadBill) => void }) {
   useEffect(() => () => URL.revokeObjectURL(url), [url])
   const take = async (file: File) => {
     setUrl(URL.createObjectURL(file))
-    setState('Reading the bill')
+    setState('Reading the bill. This takes a few seconds.')
     try {
       const found = await readPhoto(file)
       if (found.lines.length) onRead(found)
@@ -77,7 +110,7 @@ function Photo({ onRead }: { onRead: (found: ReadBill) => void }) {
     <div className="bill-photo">
       <label className="button quiet">
         {url ? 'Take another photo' : 'Take a photo of the bill'}
-        <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={state === 'Reading the bill'}
+        <input type="file" accept="image/*" capture="environment" className="sr-only" disabled={state.startsWith('Reading')}
           onChange={(e) => { const file = e.target.files?.[0]; if (file) void take(file) }} />
       </label>
       {url && <a href={url} target="_blank" rel="noreferrer"><img src={url} alt="Your photo of the bill. Opens full size." /></a>}
