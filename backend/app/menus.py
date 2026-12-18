@@ -45,8 +45,14 @@ class NothingFound(Exception):
 
 
 def key_of(place: str) -> str:
-    """One key for the same restaurant typed in slightly different ways."""
-    return re.sub(r"[^a-z0-9]+", " ", place.lower()).strip()[:80]
+    """The restaurant's name and city, so every branch in a city shares one menu.
+
+    A place picked from the search reads "Name, street, area, City". A typed place keeps all its words.
+    ponytail: branches of one chain in one city share a menu, even if one charges a little more.
+    """
+    parts = [p for p in (re.sub(r"[^a-z0-9()]+", " ", part.lower()).strip() for part in place.split(",")) if p]
+    words = [parts[0], parts[-1]] if len(parts) > 2 else parts
+    return " ".join(dict.fromkeys(words))[:80]
 
 
 # The cache: this Lambda's memory first, then DynamoDB

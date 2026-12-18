@@ -111,3 +111,11 @@ def test_the_built_in_sample_menu_is_never_shared():
     }  # fmt: skip
     assert client.post("/events", json=data).status_code == 201
     assert client.get("/menus", params={"place": "Real Place"}).status_code == 404
+
+
+def test_every_branch_in_a_city_shares_one_menu():
+    assert menus.key_of("KFC, Karnad Sadashiva Rao Road, Hampankatta, Mangaluru") == "kfc mangaluru"
+    assert menus.key_of("KFC, Kambala Road, Ashok Nagar, Mangaluru") == "kfc mangaluru"
+    assert menus.key_of("KFC, Main Road, Indiranagar, Bengaluru") == "kfc bengaluru"
+    assert menus.key_of("Corner Kitchen") == "corner kitchen"
+    assert menus.key_of("Corner Kitchen, MG Road") == "corner kitchen mg road"  # typed: nothing dropped
