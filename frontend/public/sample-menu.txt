@@ -1,0 +1,17 @@
+SAMPLE MENU, INVENTED FOR TESTING "Who's Coming?". NOT A REAL RESTAURANT.
+
+Test Kitchen (sample)
+
+Starters
+  Paneer tikka (veg) ............ Rs 240
+  Chicken 65 (non-veg) .......... Rs 260
+
+Mains
+  Veg biryani (veg) ............. Rs 180
+  Mutton curry (non-veg) ........ Rs 320
+  Dal tadka ..................... Rs 150
+
+Breads
+  Butter naan (veg) ............. Rs 45
+
+Prices include no tax. Ask staff about Jain options.
