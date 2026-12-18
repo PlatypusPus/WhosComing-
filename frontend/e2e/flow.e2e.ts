@@ -56,6 +56,10 @@ test('two guests answer, a condition is met, and the order is planned', async ({
   await look(organiser.page, 'created')
   await organiser.page.getByRole('link', { name: 'Open the event' }).click()
   await expect(count(organiser.page)).toHaveText('0')
+  // Nobody has replied yet: the reminder names the guests, not the organiser, and the lunch can go in a calendar.
+  const remind = organiser.page.getByRole('link', { name: 'Remind the 2 who have not replied' })
+  expect(decodeURIComponent((await remind.getAttribute('href'))!)).toContain('hear from Asha and Rahul')
+  expect(decodeURIComponent((await organiser.page.getByRole('link', { name: 'Add to calendar' }).getAttribute('href'))!)).toContain('SUMMARY:Saturday lunch')
 
   await asha.page.goto(link)
   await pick(asha.page, 'Asha')

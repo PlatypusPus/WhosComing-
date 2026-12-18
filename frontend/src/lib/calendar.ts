@@ -39,3 +39,22 @@ export function timeText(time: string): string {
   const [h, m] = time.split(':').map(Number)
   return `${h % 12 || 12}:${two(m)} ${h < 12 ? 'am' : 'pm'}`
 }
+
+/** A calendar file for the event, two hours long, at the local time it was planned for. Null when there is no exact time. */
+export function icsOf(title: string, when: string, place: string, link: string): string | null {
+  const m = when.match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/)
+  if (!m) return null
+  const [, y, mo, d, h, mi] = m
+  const end = new Date(+y, +mo - 1, +d, +h + 2, +mi)
+  const stamp = (t: Date) => `${t.getFullYear()}${two(t.getMonth() + 1)}${two(t.getDate())}T${two(t.getHours())}${two(t.getMinutes())}00`
+  // Commas, semicolons and backslashes have meaning in a calendar file, so they are escaped.
+  const text = (s: string) => s.replace(/[\\;,]/g, (c) => `\\${c}`).replace(/\n/g, '\\n')
+  return [
+    'BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Whos Coming//EN', 'BEGIN:VEVENT',
+    `UID:${link.replace(/\W/g, '')}@whoscoming`,
+    `DTSTAMP:${new Date().toISOString().replace(/[-:]/g, '').slice(0, 15)}Z`,
+    `DTSTART:${y}${mo}${d}T${h}${mi}00`, `DTEND:${stamp(end)}`,
+    `SUMMARY:${text(title)}`, ...(place ? [`LOCATION:${text(place)}`] : []), `DESCRIPTION:${text(link)}`,
+    'END:VEVENT', 'END:VCALENDAR',
+  ].join('\r\n')
+}

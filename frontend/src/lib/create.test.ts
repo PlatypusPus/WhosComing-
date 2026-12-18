@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { addDays, firstOfMonth, month, shiftTime, timeText } from './calendar'
+import { addDays, firstOfMonth, icsOf, month, shiftTime, timeText } from './calendar'
 import { budgetOf, foodEach, type Money } from './money'
 
 test('months have the right days under the right weekdays', () => {
@@ -33,4 +33,12 @@ test('a budget for each person follows the list, and a typed total does not', ()
 test('tax and delivery come out of the budget', () => {
   expect(foodEach(1110, 5, 60, 5)).toBe(200)
   expect(foodEach(50, 5, 60, 5)).toBe(0)
+})
+
+test('a calendar file starts at the planned local time and runs two hours, past midnight too', () => {
+  const ics = icsOf('Lunch, then cake', '2026-12-20T23:00', "Meera's terrace", 'https://whoscoming.shov.in/e/abc')!
+  expect(ics).toContain('DTSTART:20261220T230000')
+  expect(ics).toContain('DTEND:20261221T010000')
+  expect(ics).toContain('SUMMARY:Lunch\\, then cake')
+  expect(icsOf('Lunch', 'Sunday', '', 'x')).toBeNull()
 })

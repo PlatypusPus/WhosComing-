@@ -3,7 +3,8 @@ import { api, messageOf } from '../api'
 import { list, namesOf, titleOf, whenText } from '../lib/format'
 import { budgetOf, type Money } from '../lib/money'
 import { fromDish, isBlank, toDish } from '../lib/parse'
-import { eventPath } from '../lib/route'
+import { icsOf, today } from '../lib/calendar'
+import { eventPath, inviteLink } from '../lib/route'
 import { useSaved, type Saved } from '../lib/storage'
 import { useArrivals } from '../lib/useArrivals'
 import { useEvent } from '../lib/useEvent'
@@ -65,6 +66,8 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
   const heading = useRef<HTMLHeadingElement>(null)
   const [menu, setMenu] = useState(() => event.menu.map(fromDish))
   const [money, setMoney] = useState(() => moneyOf(event))
+  // ponytail: the host is found by name, as people carry no host mark. A guest with the host's exact name is left out too.
+  const silent = event.people.filter((p) => p.answer === 'none' && p.name !== event.host_name)
   const [error, setError] = useState('')
   const [said, setSaid] = useState('')
   const [busy, setBusy] = useState(false)
@@ -138,6 +141,12 @@ function Organiser({ event, token, apply }: { event: EventView; token: string; a
         </ActionButton>
         {!editing && <button type="button" className="button quiet" onClick={open}>Edit menu and budget</button>}
         <Link to={eventPath(event.id, 'bill')} className="button quiet">Split the bill</Link>
+        {silent.length > 0 && !event.locked && (
+          <a className="button quiet" target="_blank" rel="noreferrer"
+            href={`https://wa.me/?text=${encodeURIComponent(`Still waiting to hear from ${list(silent.map((p) => p.name))} about ${titleOf(event)}. It takes a minute: ${inviteLink(event.id)}`)}`}>
+            Remind {silent.length === 1 ? silent[0].name : `the ${silent.length} who have not replied`}
+          </a>
+        )}
       </div>
       <p role="status" className="said">{said}</p>
       {editing && (
@@ -242,6 +251,8 @@ export default function Live({ id }: { id: string }) {
   const there = seated.flatMap((pid) => view.people.find((p) => p.id === pid) ?? [])
   const free = there.length ? (seats - (there.length % seats)) % seats : seats
   const asked = view.people.length
+  // Only for an event still to come: a past one needs no calendar entry.
+  const ics = view.when.slice(0, 10) >= today() ? icsOf(titleOf(view), view.when, view.place, inviteLink(id).replace(/\/answer$/, '')) : null
 
   return (
     <main ref={root} className="live">
@@ -255,6 +266,7 @@ export default function Live({ id }: { id: string }) {
               {[whenText(view.when), view.place].filter(Boolean).join(', ')}
               <br />
               {view.host_is_treating ? `${view.host_name} is treating` : `Hosted by ${view.host_name}`}
+              {ics && <> · <a className="text-link" download={`${view.title || 'event'}.ics`} href={`data:text/calendar;charset=utf-8,${encodeURIComponent(ics)}`}>Add to calendar</a></>}
             </p>
             {view.note && !view.is_sample && <p className="host-note"><b>Note from {view.host_name}:</b> {view.note}</p>}
             <p className="count">
